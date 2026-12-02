@@ -45,12 +45,12 @@
 **仓库结构**
 
 - `laifaxin/` — Skill 本体：`SKILL.md`、Python 客户端 `scripts/laifaxin.py`（纯标准库、零依赖，Python 3.10+）、接口目录与契约快照 `references/`
-- `site/` — 接入站站点源（含安装文档与双协议发现索引 `.well-known/`）
+- `site/` — 接入站站点源（含安装文档）
 - `.github/workflows/` — 部署流水线
 
 **手动安装**（无 Node.js 环境时的备选）
 
-当前版本 v6.1.31，从 [接入站](https://agent.laifa.xin/releases/laifaxin-v6.1.31.zip) 或 [GitHub Release](https://github.com/tony-apan/laifaxin-agent/releases) 下载 zip，解压到 Agent 的 skills 目录。
+当前版本 v6.1.31，安装命令：`npx skills add https://agent.laifa.xin -g -y`（从官方入口一条命令拉取落盘，不再提供 zip 下载）；版本记录见 [GitHub Release](https://github.com/tony-apan/laifaxin-agent/releases)。
 
 SHA256：`27b1814894ed3c38045de37691b32ab99e3f6670d023ed6b1c764a7037ed0222`（接入站与 GitHub 仓为同一份包，两处下载均可按此校验）
 
