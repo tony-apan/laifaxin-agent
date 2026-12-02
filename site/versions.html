@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>版本 — 来发信-外贸获客与开发信助手</title>
-<meta name="description" content="来发信官方技能的版本记录：当前分发版本整仓 1.6.13／模块 1.6.11、历史版本 v6.1.28–v6.1.32 说明，以及如何更新与查看版本。">
+<meta name="description" content="来发信官方技能（laifaxin-agent）的版本记录：当前分发版本 v6.1.32、历史版本 v6.1.28–v6.1.31 说明，以及如何更新与核对版本。">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/assets/logo.png">
 <style>
@@ -77,31 +77,25 @@
   <div class="page-hero">
     <div class="eyebrow">版 本 记 录</div>
     <h1>版本与更新</h1>
-    <p class="sub">这里记录每个公开发布的版本更新了什么。想知道自己装的是不是最新，翻到下面有查看方法。</p>
+    <p class="sub">这里记录本包（laifaxin-agent）每个公开发布的版本变更。如需了解如何更新与核对本地安装内容，翻到下面有说明。</p>
   </div>
 
   <section>
     <div class="ver">
       <div class="head">
-        <span class="num">整仓 1.6.13／模块 1.6.11</span>
-        <span class="badge">当前分发版本</span>
-      </div>
-      <ul>
-        <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
-        <li><b>版本自查口径。</b>查看本地客户端版本时，请核对模块版本 <code>1.6.11</code>；整仓版本 <code>1.6.13</code> 以本页及官方发布记录为准。</li>
-        <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.31 的 GitHub Release 历史附件资产均为 0，仅保留版本变更记录，不提供 Release 下载。</li>
-      </ul>
-    </div>
-    <div class="ver">
-      <div class="head">
         <span class="num">v6.1.32</span>
+        <span class="badge">当前分发版本</span>
         <span class="date">2026 年 12 月发布</span>
       </div>
       <ul>
+        <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
+        <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.32</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.13</code>／模块 <code>1.6.11</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.32 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
         <li><b>问题反馈通道正式随包。</b>包内新增反馈说明：排查后仍解决不了的问题，可以按说明整理成脱敏反馈提交官方（首选 GitHub 提单、兜底邮件），处理结果会随后续版本回复。</li>
         <li><b>平台临时故障的报错更准了。</b>接口返回异常页面时，客户端会带出响应特征，并区分「可能为网关或上游异常」与真实业务报错、给出退避重试建议，不再一律当成账号问题。</li>
         <li><b>授权可以分两步走。</b>登录新增等待模式：可以先取得授权链接、由用户在网页确认后再领取凭据，适合把链接转交他人确认的场景。</li>
-        <li><b>包内不再写死版本号。</b>接口目录删去了遗留的版本字段，并新增发布校验防止回写；版本号以本页与官方发布记录为准。</li>
+        <li><b>接口目录移除遗留版本字段。</b>接口目录删去了遗留的版本字段，并新增发布校验防止回写；发布版本号以本页与官方发布记录为准。</li>
       </ul>
     </div>
     <div class="ver">
@@ -155,25 +149,25 @@
       <div class="step">
         <span class="num">01</span>
         <h3>重新运行安装命令</h3>
-        <p>回到首页复制安装示例发给你的 AI 助手，或直接执行 npx skills add tony-apan/laifaxin-agent -g -y，它会从官方 GitHub 公开仓库把技能更新到最新版，原有授权一般不用重做。</p>
+        <p>回到首页复制安装示例发给你的 AI 助手，或直接执行 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>，它会按官方 GitHub 公开仓库默认分支的当前内容覆盖更新本地技能文件，原有授权一般不用重做。</p>
       </div>
       <div class="step">
         <span class="num">02</span>
-        <h3>等它确认</h3>
-        <p>更新完成后，让助手报一下本地模块版本号：与模块版本 1.6.11 对得上即为当前分发版本（整仓版本 1.6.13 以本页及官方发布记录为准）。</p>
+        <h3>核对本地安装文件</h3>
+        <p>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本。更新完成后，可对照本页当前发布记录 <code>v6.1.32</code> 与 GitHub Release 变更说明，并以实际安装文件（如 <code>scripts/laifaxin.py</code>、<code>references/</code>）确认本地内容。</p>
       </div>
     </div>
   </section>
 
   <section>
     <div class="sec-title">查 看 自 己 的 版 本</div>
-    <p class="plain">直接问你的 AI 助手：「我装的来发信 Skill 是什么版本？」它会告诉你。也可以打开技能文件夹里的 SKILL.md 核对模块版本（当前分发为 1.6.11）；整仓版本（当前 1.6.13）以本页及官方发布记录为准。</p>
+    <p class="plain">本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本。发布记录以本页当前条目 <code>v6.1.32</code> 与 GitHub Release 为准；由于直拉命令未指定版本标签、按默认分支拉取，本地实际所装内容请以实际安装文件与仓库源码对照为准。</p>
     <p class="plain">每个版本的技能本体源码、完整说明与接入站源码都在 <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub 官方公开仓库（tony-apan/laifaxin-agent）</a>公开，可以自行查阅或审查。</p>
   </section>
 
   <footer>
     <span>来发信 Laifaxin · 开放服务</span>
-    <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; 整仓 1.6.13／模块 1.6.11 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
+    <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; Skill v6.1.32 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 </div>
 </body>
