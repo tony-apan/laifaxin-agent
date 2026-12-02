@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # 发版收尾机器闸：校验某个版本的发布包与全部公布面是否一致。
 # 用法：tools/verify-release.sh 6.1.28
-# 做四件事：
-#   1) 从公网（接入站）下载 zip 与 .sha256，按 .sha256 校验 zip；
+# 做五件事：
+#   0) 包内 catalog 校验（tools/verify-package.py）：确认仓内 laifaxin/ 与公网发布包的
+#      references/api-catalog.json 存在、可解析且顶层不含 webVersion；
+#   1) 从公网（接入站）下载 zip 与 .sha256，按 .sha256 校验 zip 并校验包内 catalog；
 #   2) 从 GitHub 镜像再下载一份 zip，确认与接入站同字节；
 #   3) 扫描公布面（安装文档、README、接入站首页）里有没有写死的、
 #      与真源不一致的 64 位校验码；
@@ -12,12 +14,21 @@
 # 任一不过，退出码非 0，不许宣布发布完成（见 RELEASING.md）。
 set -u
 V="${1:?用法: verify-release.sh <版本号，如 6.1.28>}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ZIP="laifaxin-v${V}.zip"
 SITE="https://agent.laifa.xin/releases/${ZIP}"
 MIRROR="https://raw.githubusercontent.com/tony-apan/laifaxin-agent/main/site/releases/${ZIP}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 FAIL=0
+
+echo "== 0) 包内 catalog 校验（verify-package.py） =="
+if python3 "$SCRIPT_DIR/verify-package.py"; then
+  echo "OK: 仓内 laifaxin/ catalog 校验通过"
+else
+  echo "FAIL: 仓内 laifaxin/ catalog 校验未过，不许继续发布校验"
+  exit 1
+fi
 
 echo "== 1) 公网包校验 =="
 curl -fsSL -o "$TMP/$ZIP" "$SITE" || { echo "FAIL: 接入站 zip 下载失败"; exit 1; }
@@ -28,6 +39,38 @@ if (cd "$TMP" && sha256sum -c "$ZIP.sha256"); then
 else
   echo "FAIL: 公网包与 .sha256 对不上"
   exit 1
+fi
+
+echo "== 1b) 公网发布包 catalog 校验（verify-package.py） =="
+if python3 - "$TMP/$ZIP" "$TMP/pkg" << 'PYEOF'
+import pathlib, sys, zipfile
+zip_path, out_dir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+out_dir.mkdir(parents=True, exist_ok=True)
+with zipfile.ZipFile(zip_path) as z:
+    for info in z.infolist():
+        name = info.filename
+        if name.endswith("/"):
+            continue
+        if name.startswith("../../laifaxin/"):
+            name = name[len("../../laifaxin/"):]
+        rel = pathlib.PurePosixPath(name)
+        if rel.is_absolute() or ".." in rel.parts:
+            print(f"FAIL: 发布包内含非法路径: {info.filename}")
+            sys.exit(1)
+        dest = out_dir.joinpath(*rel.parts)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(z.read(info))
+PYEOF
+then
+  if python3 "$SCRIPT_DIR/verify-package.py" "$TMP/pkg"; then
+    echo "OK: 公网发布包 catalog 校验通过"
+  else
+    echo "FAIL: 公网发布包 catalog 校验未过"
+    FAIL=1
+  fi
+else
+  echo "FAIL: 公网发布包解包失败"
+  FAIL=1
 fi
 
 echo "== 2) 镜像一致性 =="

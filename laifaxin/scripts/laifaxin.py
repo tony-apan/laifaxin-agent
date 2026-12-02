@@ -168,6 +168,313 @@ def transport(url, payload, headers, method="POST", timeout=30, response_headers
     return status_code, data
 
 
+HTML_PREFIX_RE = re.compile(
+    r"^(?:<!doctype\s+html\b|<html\b|<head\b|<body\b|<title\b|<meta\b|<script\b|<style\b|<div\b|<center\b|<h[1-6]\b|<p\b|<pre\b|<table\b)",
+    re.IGNORECASE,
+)
+HTML_MARKER_RE = re.compile(
+    r"<(?:!doctype\s+html\b|html\b|/html>|head\b|/head>|body\b|/body>|title\b|/title>)",
+    re.IGNORECASE,
+)
+JSON_WS_RE = re.compile(r"[ \t\r\n]*")
+JSON_STR_CHUNK_RE = re.compile(r'[^"\\\x00-\x1f]*')
+JSON_DIGITS_RE = re.compile(r"[0-9]+")
+JSON_HEX_CHARS = frozenset("0123456789abcdefABCDEF")
+JSON_LITERALS = {"t": "true", "f": "false", "n": "null"}
+TRANSIENT_NON_JSON_STATUSES = frozenset({200, 502, 503, 504})
+HTTP_STATUS_SEMANTICS = {
+    400: "HTTP 400 通常表示请求参数或格式错误",
+    401: "HTTP 401 通常表示未认证或凭据失效",
+    403: "HTTP 403 通常表示无权限或访问被拒",
+    404: "HTTP 404 通常表示接口或资源不存在",
+    405: "HTTP 405 通常表示请求方法不被允许",
+    429: "HTTP 429 通常表示请求频率受限",
+}
+
+
+def _scan_json_string_prefix(text, pos):
+    """Scan a JSON string starting at text[pos] == '\"'."""
+    n = len(text)
+    i = pos + 1
+    while i < n:
+        i = JSON_STR_CHUNK_RE.match(text, i).end()
+        if i == n:
+            return "in_string", n
+        ch = text[i]
+        if ch == '"':
+            return "complete", i + 1
+        if ch == "\\":
+            i += 1
+            if i == n:
+                return "in_escape", n
+            esc = text[i]
+            if esc in '"\\/bfnrt':
+                i += 1
+                continue
+            if esc == "u":
+                i += 1
+                for _ in range(4):
+                    if i == n:
+                        return "in_escape", n
+                    if text[i] not in JSON_HEX_CHARS:
+                        return "invalid", i
+                    i += 1
+                continue
+            return "invalid", i
+        return "invalid", i
+    return "in_string", n
+
+
+def _scan_json_number_prefix(text, pos):
+    """Scan a JSON number starting at text[pos] ('-' or '0'..'9')."""
+    n = len(text)
+    i = pos
+    if text[i] == "-":
+        i += 1
+        if i == n:
+            return "truncated", n
+    if text[i] == "0":
+        i += 1
+    elif "1" <= text[i] <= "9":
+        i = JSON_DIGITS_RE.match(text, i).end()
+    else:
+        return "invalid", i
+    if i < n and text[i] == ".":
+        i += 1
+        if i == n:
+            return "truncated", n
+        m = JSON_DIGITS_RE.match(text, i)
+        if not m:
+            return "invalid", i
+        i = m.end()
+    if i < n and text[i] in "eE":
+        i += 1
+        if i == n:
+            return "truncated", n
+        if text[i] in "+-":
+            i += 1
+            if i == n:
+                return "truncated", n
+        m = JSON_DIGITS_RE.match(text, i)
+        if not m:
+            return "invalid", i
+        i = m.end()
+    return "complete", i
+
+
+def _is_truncated_json_prefix(text, *, trailing_utf8=False):
+    """Return True iff text (with optional trailing incomplete UTF-8 sequence)
+    is a strict, non-complete, valid RFC 8259 JSON object/array prefix that
+    can be completed into valid JSON solely by appending bytes.
+    """
+    n = len(text)
+    i = JSON_WS_RE.match(text, 0).end()
+    if i == n or text[i] not in "{[":
+        return False
+    stack = []
+    expect = "root"
+    while True:
+        i = JSON_WS_RE.match(text, i).end()
+        if i == n:
+            if trailing_utf8:
+                return False
+            return bool(stack)
+        ch = text[i]
+        if expect == "done":
+            return False
+        if expect == "root":
+            if ch == "{":
+                stack.append("{")
+                expect = "obj_key_or_end"
+            elif ch == "[":
+                stack.append("[")
+                expect = "arr_val_or_end"
+            else:
+                return False
+            i += 1
+            continue
+        if expect in ("obj_key_or_end", "obj_key"):
+            if expect == "obj_key_or_end" and ch == "}":
+                stack.pop()
+                expect = "after_val" if stack else "done"
+                i += 1
+                continue
+            if ch != '"':
+                return False
+            status, i = _scan_json_string_prefix(text, i)
+            if status == "invalid":
+                return False
+            if status == "in_string":
+                return True
+            if status == "in_escape":
+                return not trailing_utf8
+            expect = "colon"
+            continue
+        if expect == "colon":
+            if ch != ":":
+                return False
+            expect = "value"
+            i += 1
+            continue
+        if expect == "after_val":
+            if stack[-1] == "{":
+                if ch == ",":
+                    expect = "obj_key"
+                    i += 1
+                    continue
+                if ch == "}":
+                    stack.pop()
+                    expect = "after_val" if stack else "done"
+                    i += 1
+                    continue
+                return False
+            if ch == ",":
+                expect = "value"
+                i += 1
+                continue
+            if ch == "]":
+                stack.pop()
+                expect = "after_val" if stack else "done"
+                i += 1
+                continue
+            return False
+        if expect == "arr_val_or_end" and ch == "]":
+            stack.pop()
+            expect = "after_val" if stack else "done"
+            i += 1
+            continue
+        if ch == "{":
+            stack.append("{")
+            expect = "obj_key_or_end"
+            i += 1
+        elif ch == "[":
+            stack.append("[")
+            expect = "arr_val_or_end"
+            i += 1
+        elif ch == '"':
+            status, i = _scan_json_string_prefix(text, i)
+            if status == "invalid":
+                return False
+            if status == "in_string":
+                return True
+            if status == "in_escape":
+                return not trailing_utf8
+            expect = "after_val"
+        elif ch == "-" or "0" <= ch <= "9":
+            status, i = _scan_json_number_prefix(text, i)
+            if status == "invalid":
+                return False
+            if status == "truncated":
+                return not trailing_utf8
+            expect = "after_val"
+        elif ch in JSON_LITERALS:
+            lit = JSON_LITERALS[ch]
+            if text.startswith(lit, i):
+                i += len(lit)
+                expect = "after_val"
+            elif lit.startswith(text[i:]):
+                return not trailing_utf8
+            else:
+                return False
+        else:
+            return False
+
+
+def classify_non_json_body(raw):
+    """Classify a non-JSON HTTP response body into (kind, label).
+
+    Categories and criteria (evaluated in order):
+      1. empty (空响应): zero bytes or whitespace-only after optional UTF-8 BOM.
+      2. html (HTML 页): after BOM/leading whitespace, does not start with '{'/'[',
+         and either starts with a common HTML tag or contains an HTML document
+         structure tag (<!doctype html>, <html, <head, <body, <title) in the first 1024 chars.
+      3. truncated_json (半截 JSON): starts with '{' or '[' after optional BOM and
+         RFC 8259 whitespace, and every consumed byte is a strict, non-complete,
+         valid RFC 8259 JSON prefix that can be completed by appending bytes
+         (trailing incomplete UTF-8 is accepted only inside an unescaped string
+         with no prior syntax error).
+      4. other (其他): all remaining non-JSON payloads.
+    """
+    if not raw:
+        return "empty", "空响应"
+    body = raw[3:] if raw.startswith(b"\xef\xbb\xbf") else raw
+    if not body.strip():
+        return "empty", "空响应"
+
+    utf8_truncated_tail = False
+    utf8_invalid = False
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError as err:
+        if err.reason == "unexpected end of data" and err.end == len(body):
+            utf8_truncated_tail = True
+            text = body[:err.start].decode("utf-8")
+        else:
+            utf8_invalid = True
+            text = body.decode("utf-8", errors="replace")
+
+    stripped = text.lstrip()
+    if not stripped:
+        if not utf8_truncated_tail and not utf8_invalid:
+            return "empty", "空响应"
+        return "other", "其他"
+
+    if stripped[0] not in "{[":
+        head = stripped[:1024]
+        if HTML_PREFIX_RE.match(head) or HTML_MARKER_RE.search(head):
+            return "html", "HTML 页"
+        return "other", "其他"
+
+    if not utf8_invalid and _is_truncated_json_prefix(text, trailing_utf8=utf8_truncated_tail):
+        return "truncated_json", "半截 JSON"
+    return "other", "其他"
+
+
+def format_non_json_error(status_code, raw, *, prefix="接口返回非 JSON 响应", extra_hint=""):
+    kind, label = classify_non_json_body(raw)
+    fact_segment = f"{prefix}（HTTP {status_code}，响应体特征：{label}）。"
+    is_retry_candidate = status_code in TRANSIENT_NON_JSON_STATUSES
+    if is_retry_candidate:
+        if status_code == 200:
+            attribution_segment = "响应可能为网关或上游异常所致，暂不能确定原因，不排除账号、参数或配置问题。"
+            attribution = "non_json_http_200"
+        else:
+            attribution_segment = "可能为网关或上游异常。"
+            attribution = "possible_gateway_or_upstream"
+        advice_segment = (
+            "操作建议：可按 1→5→10 分钟退避重试，最多等 30 分钟；"
+            "重试期间不要重走授权、不要更换关键词乱试。"
+        )
+        exit_segment = (
+            "若多次重试仍如此，再按账号／参数／配置方向排查，"
+            "并附原始响应特征走反馈通道。"
+        )
+        body_msg = f"{attribution_segment}{advice_segment}{exit_segment}"
+        attribution_certainty = "conditional"
+    else:
+        status_hint = HTTP_STATUS_SEMANTICS.get(status_code)
+        if status_hint:
+            body_msg = f"{status_hint}；因响应非 JSON，暂不能判断原因、不排除账号或参数问题。"
+        else:
+            body_msg = f"HTTP {status_code} 响应非 JSON，暂不能判断原因、不排除账号或参数问题。"
+        attribution = "undetermined"
+        attribution_certainty = "undetermined"
+
+    message = f"{fact_segment}{body_msg}"
+    if extra_hint:
+        message += extra_hint
+    details = {
+        "http_status": status_code,
+        "body_kind": kind,
+        "body_kind_label": label,
+        "body_bytes": len(raw),
+        "attribution": attribution,
+        "attribution_certainty": attribution_certainty,
+        "retry_recommended": is_retry_candidate,
+    }
+    return message, details
+
+
 class Client:
     def __init__(self, config, timeout=30):
         validate_connection(config)
@@ -221,8 +528,9 @@ class Client:
         try:
             envelope = json.loads(raw)
         except (ValueError, UnicodeError):
-            raise SkillError(f"接口返回非 JSON 响应（HTTP {status_code}）。",
-                             uncertain=method != "GET")
+            extra = "若本次为写操作，请先查状态或读回核实后再决定是否重发，勿自动重放。" if method != "GET" else ""
+            message, non_json_details = format_non_json_error(status_code, raw, extra_hint=extra)
+            raise SkillError(message, details=non_json_details, uncertain=method != "GET")
         if not isinstance(envelope, dict):
             raise SkillError("响应不是 Web API 信封。", details=envelope, uncertain=method != "GET")
         secret_values = [self.config.get("token", ""), *secrets_in(body)]
@@ -390,7 +698,11 @@ def oauth_request(config, endpoint, body, timeout=30):
     try:
         result = json.loads(raw)
     except (ValueError, UnicodeError):
-        raise SkillError("授权接口未返回有效结果，请在网页核对已授权应用后重新连接。", details=details, uncertain=True)
+        message, non_json_details = format_non_json_error(
+            status, raw, prefix="授权接口返回非 JSON 响应",
+            extra_hint="请在网页核对已授权应用后再继续或重新连接。",
+        )
+        raise SkillError(message, details={**details, **non_json_details}, uncertain=True)
     if not isinstance(result, dict):
         raise SkillError("授权接口响应无效。", details=details, uncertain=True)
     if not 200 <= status < 300 or "error" in result or result.get("success") is False:
@@ -430,6 +742,8 @@ def clear_pending(args, config):
 
 
 def browser_login(args, config):
+    if args.no_wait and args.resume:
+        raise SkillError("--no-wait 与 --resume 不能同时使用。")
     pending = config.get("pending_authorization")
     if pending and pending.get("client_id") != OAUTH_CLIENT:
         config = clear_pending(args, config)
@@ -474,6 +788,20 @@ def browser_login(args, config):
                    "interval": interval, "next_poll_at": time.time() + interval}
         config = {**config, "pending_authorization": pending}
         save_profile(args.profile, config)
+        if args.no_wait:
+            if not args.no_browser:
+                import webbrowser
+                webbrowser.open(url)
+            return {
+                "state": "pending",
+                "url": url,
+                "user_code": code,
+                "verification_uri": uri,
+                "application": "来发信开放服务",
+                "retry_in": interval,
+                "expires_at": pending["expires_at"],
+                "message": "已发起网页授权（未等待轮询），当前处于待确认状态、尚未连接。需在网页打开授权链接，核对网页与此处授权码一致，选择工作区并确认；网页确认完成后，凭据领取由 --resume 选项继续处理。",
+            }
         emit({"state": "authorization_required", "url": url, "user_code": code, "verification_uri": uri,
               "application": "来发信开放服务",
               "message": "请打开授权链接，核对网页与此处授权码一致，再选择工作区并确认。链接无法使用时，打开 verification_uri 手动输入授权码。"})
@@ -685,7 +1013,7 @@ def run(args):
         catalog = load_catalog()
         matches = [e for e in catalog["endpoints"] if args.query.lower() in
                    (e["path"] + " " + " ".join(c["name"] + " " + c["file"] for c in e["calls"])).lower()]
-        return {"webVersion": catalog["webVersion"], "count": len(matches), "endpoints": [
+        return {"count": len(matches), "endpoints": [
             {"path": e["path"], "method": e["method"], "operations": sorted({c["name"] for c in e["calls"]})} for e in matches]}
     if args.command == "describe":
         return endpoint_spec(args.endpoint, args.method)
@@ -773,6 +1101,7 @@ def parser():
     auth.add_argument("--method", choices=["browser", "password", "email"], default="browser")
     auth.add_argument("--resume", action="store_true", help="Continue the pending browser authorization")
     auth.add_argument("--no-browser", action="store_true", help="Print the authorization URL without opening a browser")
+    auth.add_argument("--no-wait", action="store_true", help="Initiate browser authorization and return pending without polling")
     auth.add_argument("--wait", type=positive_timeout, default=30)
     sub.add_parser("import-session").add_argument("--file", required=True)
     for name in ("logout", "status", "workspaces"):

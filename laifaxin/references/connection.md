@@ -16,7 +16,7 @@ python3 "$LFX" status
 
 `configure` 只保存本机连接设置。`login` 默认打开服务端返回的 `verification_uri_complete` 一键授权链接，自动带入本次用户码。用户在网页完成登录，核对网页与客户端显示的用户码一致，再选择工作区、勾选核对确认并允许授权。打开链接不会自动批准授权。Skill 不读取网页会话，也不接触用户密码。
 
-一次最多等待 30 秒；尚未确认时返回 `state:pending`，此时不代表已连接。用户完成网页确认后，领取凭据的继续方式为运行 `python3 "$LFX" login --resume`。远程或无桌面的宿主环境可使用 `login --no-browser`，返回的 `url` 作为一键授权入口，同时附带 `user_code` 供核对；`device_code` 仅保存于本机，本包连接过程的约束包括：禁止对外展示 `device_code` 或将其复制到网页。
+一次最多等待 30 秒；尚未确认时返回 `state:pending`，此时不代表已连接。`--no-wait` 选项表示发起网页授权并保存待确认状态后，不等待授权轮询，返回 `state:pending`。网页确认完成后的凭据领取由 `--resume` 选项继续处理。远程或无桌面的宿主环境可使用 `login --no-browser`，返回的 `url` 作为一键授权入口，同时附带 `user_code` 供核对；`device_code` 仅保存于本机，本包连接过程的约束包括：禁止对外展示 `device_code` 或将其复制到网页。
 
 手动输入仅作备用：链接无法使用时，备用方式是由用户打开返回的 `verification_uri` 并输入同一 `user_code`（忽略大小写和连字符）完成核对和确认。若旧站点未返回完整链接，客户端直接打开手动输入页。`authorization_required` 和 `pending` 输出均包含 `url`、`user_code`、`verification_uri`，重试 `--resume` 沿用原请求，不重新申请或延长十分钟有效期。客户端会校验链接站点、路径和用户码；链接不匹配时停止连接。
 

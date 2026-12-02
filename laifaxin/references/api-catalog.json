@@ -1,6 +1,5 @@
 {
   "format": 1,
-  "webVersion": "6.1.28",
   "source": "Existing Web API call sites and shared contracts; request examples are TypeScript, not JSON.",
   "endpoints": [
     {
@@ -1541,8 +1540,7 @@
           "request": "{ domain }",
           "responseType": "{ list?: SimilarCompany[] } | SimilarCompany[] | undefined"
         }
-      ],
-      "note": "已禁用（2026-11-21 定版）：找相似/扩量改走 /refine/company-list 关键词搜索（种子域名或公司名作 keyword，带 current/pageSize 可翻页）。本条目仅作接口存档，不要调用。"
+      ]
     },
     {
       "path": "/enterprise/invite-link-audit",
