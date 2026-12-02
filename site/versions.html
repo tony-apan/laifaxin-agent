@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>版本 — 来发信-外贸获客与开发信助手</title>
-<meta name="description" content="来发信官方技能的版本记录：当前分发版本整仓 1.6.12／模块 1.6.10、历史版本 v6.1.28–v6.1.31 说明，以及如何更新与查看版本。">
+<meta name="description" content="来发信官方技能的版本记录：当前分发版本整仓 1.6.12／模块 1.6.10、历史版本 v6.1.28–v6.1.32 说明，以及如何更新与查看版本。">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/assets/logo.png">
 <style>
@@ -90,6 +90,18 @@
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>版本自查口径。</b>查看本地客户端版本时，请核对模块版本 <code>1.6.10</code>；整仓版本 <code>1.6.12</code> 以本页及官方发布记录为准。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.31 的 GitHub Release 历史附件资产均为 0，仅保留版本变更记录，不提供 Release 下载。</li>
+      </ul>
+    </div>
+    <div class="ver">
+      <div class="head">
+        <span class="num">v6.1.32</span>
+        <span class="date">2026 年 12 月发布</span>
+      </div>
+      <ul>
+        <li><b>问题反馈通道正式随包。</b>包内新增反馈说明：排查后仍解决不了的问题，可以按说明整理成脱敏反馈提交官方（首选 GitHub 提单、兜底邮件），处理结果会随后续版本回复。</li>
+        <li><b>平台临时故障的报错更准了。</b>接口返回异常页面时，客户端会带出响应特征，并区分「可能为网关或上游异常」与真实业务报错、给出退避重试建议，不再一律当成账号问题。</li>
+        <li><b>授权可以分两步走。</b>登录新增等待模式：可以先取得授权链接、由用户在网页确认后再领取凭据，适合把链接转交他人确认的场景。</li>
+        <li><b>包内不再写死版本号。</b>接口目录删去了遗留的版本字段，并新增发布校验防止回写；版本号以本页与官方发布记录为准。</li>
       </ul>
     </div>
     <div class="ver">

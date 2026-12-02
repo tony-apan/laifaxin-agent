@@ -4,3 +4,4 @@
 2026-11-27 01:32 UTC v6.1.30 PASS: 一键安装全程跑通，装齐 99 个文件且与 v6.1.30 zip 逐字一致（skills CLI 1.9.0，索引 https://agent.laifa.xin/.well-known/skills/index.json，装入 ~/.agents/skills/laifaxin）
 2026-11-30 02:58 UTC v6.1.30 PASS: 一键安装全程跑通，装齐 99 个文件且与 v6.1.30 zip 逐字一致（skills CLI 1.9.1，索引 https://agent.laifa.xin/.well-known/skills/index.json，装入 ~/.agents/skills/laifaxin）
 2026-12-01 13:31 CST v6.1.31 PASS: 一键安装全程跑通，装齐 99 个文件且与 v6.1.31 zip 逐字一致（skills CLI 1.9.1，索引 https://agent.laifa.xin/.well-known/skills/index.json，装入 ~/.agents/skills/laifaxin）
+2026-12-03 02:40 CST v6.1.32 PASS: 一键安装全程跑通，装齐 100 个文件且与仓内 laifaxin/ 源码树逐字一致（skills CLI 1.10.0，安装命令 npx skills add tony-apan/laifaxin-agent -g -y，装入 ~/.agents/skills/laifaxin）
