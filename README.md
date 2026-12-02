@@ -1,27 +1,32 @@
 # 来发信-外贸获客与开发信助手
 
-[![版本 v6.1.31](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v6.1.31-1B6DE0?style=flat-square)](https://github.com/tony-apan/laifaxin-agent/releases/tag/v6.1.31) [![接入站 agent.laifa.xin](https://img.shields.io/badge/%E6%8E%A5%E5%85%A5%E7%AB%99-agent.laifa.xin-1B6DE0?style=flat-square)](https://agent.laifa.xin) [![授权 官方网页](https://img.shields.io/badge/%E6%8E%88%E6%9D%83-%E5%AE%98%E6%96%B9%E7%BD%91%E9%A1%B5-1B6DE0?style=flat-square)](https://agent.laifa.xin/doc/skill-setup.md) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-607D8B?style=flat-square)](#技术资料) [![依赖 零依赖](https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-%E9%9B%B6%E4%BE%9D%E8%B5%96-607D8B?style=flat-square)](#技术资料)
+[![版本 整仓 1.6.12／模块 1.6.10](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-%E6%95%B4%E4%BB%93%201.6.12%EF%BC%8F%E6%A8%A1%E5%9D%97%201.6.10-1B6DE0?style=flat-square)](https://agent.laifa.xin/versions.html) [![接入站 agent.laifa.xin](https://img.shields.io/badge/%E6%8E%A5%E5%85%A5%E7%AB%99-agent.laifa.xin-1B6DE0?style=flat-square)](https://agent.laifa.xin) [![授权 官方网页](https://img.shields.io/badge/%E6%8E%88%E6%9D%83-%E5%AE%98%E6%96%B9%E7%BD%91%E9%A1%B5-1B6DE0?style=flat-square)](https://agent.laifa.xin/doc/skill-setup.md) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-607D8B?style=flat-square)](#技术资料) [![依赖 零依赖](https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-%E9%9B%B6%E4%BE%9D%E8%B5%96-607D8B?style=flat-square)](#技术资料)
 
 让 AI 助手帮你找海外客户、写开发信、发邮件、跟进客户，重复活交给它，每一步由你拍板。把一句话发给你的 AI 助手，它就能在你的来发信账号里开始干活。
 
 ## 接入
 
-将下面这句话复制到你的 AI 助手对话框，安装与配置由它自动完成：
+在装有 Node.js（可用 `npx`）的环境中直接运行下面的本仓命令，或将其交给具备本机命令执行能力的 AI 助手：
 
-```text
-请阅读 https://agent.laifa.xin/doc/skill-setup.md 文档，按照步骤为我安装并配置来发信 Skill。
+```bash
+npx skills add tony-apan/laifaxin-agent -g -y
 ```
 
-支持 Codex、Claude Code、Cursor、WorkBuddy 等主流 AI 助手。一行安装需要 Node.js 环境；没有 Node.js 时可用手动安装（见下方「技术资料」）。
+该命令从本仓库 [tony-apan/laifaxin-agent](https://github.com/tony-apan/laifaxin-agent) 安装来发信官方 Agent 技能本体（内含 `laifaxin/SKILL.md` 与 `scripts/laifaxin.py` 客户端及设备码授权工具）。支持 Codex、Claude Code、Cursor、WorkBuddy 等具备本机命令执行能力的 AI 助手；运行来发信客户端需要 Python 3.10 或以上版本（纯标准库、零额外依赖）。
 
-也可以在技能市场里直接安装：[SkillHub](https://skillhub.cn/skills/org-t67ewudl/laifaxin)（腾讯技能社区）；用 WorkBuddy 的，在客户端技能市场里搜「来发信」即可。
+**两包之分（防装错）：**
 
-本仓库是本 Skill 的唯一真源：接入站由本仓库自动部署，安装全程走接入站完成，不依赖 GitHub 的访问速度。
+| 仓库 | 安装得到的内容 | 是否含来发信客户端与授权工具 | 适用说明 |
+| --- | --- | --- | --- |
+| `tony-apan/laifaxin-agent`（本仓） | 来发信官方 Agent 技能本体（`laifaxin/`） | **包含** `scripts/laifaxin.py` 客户端与设备码授权工具 | 连接来发信账号、搜客户、管客户、收发邮件与跟进请装本仓（运行上方本仓命令） |
+| `tony-apan/maozhishi-skills`（另一仓库） | 获客技能（leadgen） | **不含**客户端与来发信授权工具 | 非本技能本体；如误装该仓库，本地缺少 `scripts/laifaxin.py`，将无法连接与授权来发信账号 |
+
+本仓库（`tony-apan/laifaxin-agent`）同时托管来发信官方 Agent 技能本体与接入站（`agent.laifa.xin`）源码及安装文档。完整安装与连接步骤见 [安装说明](https://agent.laifa.xin/doc/skill-setup.md)。
 
 ## 使用方式
 
-1. **复制一句话** — 将接入提示词发给你的 AI 助手，你不需要做任何设置。
-2. **网页授权** — 打开助手给出的链接，登录来发信，核对用户码后确认授权。你的密码不经过助手。
+1. **安装并连接** — 运行上述本仓安装命令后，告诉 AI 助手「帮我连接来发信账号」，助手会调用随包 Python 客户端（`scripts/laifaxin.py`）发起设备码授权并给出授权链接与用户码（无需额外下载独立授权工具）。
+2. **网页授权** — 打开助手给出的链接，登录来发信，核对用户码并选择工作区后确认授权。你的密码不经过助手。
 3. **开始使用** — 连接成功后，像平常说话一样交代工作：「帮我搜一批德国的照明行业客户」「看看最近有哪些新邮件」。
 
 ## 能做什么
@@ -48,15 +53,13 @@
 - `site/` — 接入站站点源（含安装文档）
 - `.github/workflows/` — 部署流水线
 
-**手动安装**（无 Node.js 环境时的备选）
+**安装命令与版本现状**
 
-当前版本 v6.1.31，安装命令：`npx skills add https://agent.laifa.xin -g -y`（从官方入口一条命令拉取落盘，不再提供 zip 下载）；版本记录见 [GitHub Release](https://github.com/tony-apan/laifaxin-agent/releases)。
-
-SHA256：`27b1814894ed3c38045de37691b32ab99e3f6670d023ed6b1c764a7037ed0222`（接入站与 GitHub 仓为同一份包，两处下载均可按此校验）
+当前分发版本为整仓 `1.6.12`／模块 `1.6.10`，标准安装命令：`npx skills add tony-apan/laifaxin-agent -g -y`（从官方本仓一条命令拉取落盘，不再提供 zip 下载）；本仓库历史 GitHub Release（v6.1.28–v6.1.31）附件资产均为 0，不提供 Release 下载，版本说明见[版本与更新](https://agent.laifa.xin/versions.html)。
 
 **版本与更新**
 
-- 更新方式：重新运行一行安装命令即可升级到最新版；已用 skills CLI 安装的也可通过它自带的更新命令升级。
+- 更新方式：重新运行 `npx skills add tony-apan/laifaxin-agent -g -y` 即可升级到最新版。
 - 部署管线：推送到 main 后，EdgeOne Pages 自动部署接入站为正式面；GitHub Actions 同步部署 Cloudflare Pages 作回滚热备。
 
 安装文档全文：https://agent.laifa.xin/doc/skill-setup.md （仓库内副本在 `site/doc/skill-setup.md`）。
