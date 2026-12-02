@@ -55,7 +55,7 @@ npx skills add tony-apan/laifaxin-agent -g -y
 
 **安装命令与版本现状**
 
-本包（`tony-apan/laifaxin-agent`）当前发布版本为 `v6.1.32`，标准安装命令：`npx skills add tony-apan/laifaxin-agent -g -y`（未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化，不再提供独立 zip 压缩包下载；本地实际内容以安装文件为准）；本仓库 GitHub Release（v6.1.28–v6.1.32）仅保留版本变更记录，这些 Release 未上传安装包附件；官方安装方式为上述直拉命令，版本说明见[版本与更新](https://agent.laifa.xin/versions.html)。另注：另一分发包「贸知事技能整仓（`tony-apan/maozhishi-skills`）／来发信获客模块」现行版本为整仓 `1.6.13`／模块 `1.6.11`，归属该另一分发包，不作本包自查依据。
+本包（`tony-apan/laifaxin-agent`）当前发布版本为 `v6.1.32`，标准安装命令：`npx skills add tony-apan/laifaxin-agent -g -y`（未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化，不再提供独立 zip 压缩包下载；本地实际内容以安装文件为准）；本仓库 GitHub Release（v6.1.28–v6.1.32）仅保留版本变更记录，这些 Release 未上传安装包附件；官方安装方式为上述直拉命令，版本说明见[版本与更新](https://agent.laifa.xin/versions.html)。另注：另一分发包「贸知事技能整仓（`tony-apan/maozhishi-skills`）／来发信获客模块」现行版本为整仓 `1.6.14`／模块 `1.6.12`，归属该另一分发包，不作本包自查依据。
 
 **版本与更新**
 
