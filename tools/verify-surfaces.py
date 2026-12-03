@@ -122,7 +122,7 @@ TWELVE_ROLE_MARKER_RE = re.compile(
 TWELVE_RETRO_ANCHOR_RE = re.compile(r"(?:(?:发布|发版|上线)时|当时|彼时)")
 TWELVE_PRESENT_SHIFT_RE = re.compile(r"(?:另注|现已|如今|目前|现在|现行)")
 
-# 12 线号提取正则（同时支持「整仓 1.6.13」与「整仓版本（当前 1.6.13）」）
+# 12 线号提取正则（同时支持「整仓 X.Y.Z」与「整仓版本（当前 X.Y.Z）」）
 TWELVE_REPO_PATTERNS = [
     re.compile(r"整仓(?:版本)?\s*(?:为|：|:|现行|当前)?\s*v?(\d+\.\d+\.\d+)"),
     re.compile(r"整仓(?:版本)?\s*[（(][^）)]*?v?(\d+\.\d+\.\d+)[^）)]*[）)]"),

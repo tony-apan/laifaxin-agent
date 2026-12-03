@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regression test suite for tools/verify-surfaces.py and tools/verify-release.sh."""
+# 注：本文件测试夹具中的整仓/模块版本号（如 1.6.13/1.6.11 与 1.6.12/1.6.10）为合成示例号对，仅用于跨面一致性与变异检出测试，不代表现行版本、无需随 12 线发版滚动。
 from __future__ import annotations
 
 import importlib.util
