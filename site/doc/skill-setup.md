@@ -60,4 +60,4 @@ python3 "$LFX" status
 
 ## 分发结构（事实）
 
-来发信官方 Agent 技能本体统一通过 GitHub 公开仓库 `https://github.com/tony-apan/laifaxin-agent` 分发（本包当前发布版本：`v6.1.44`；另注：另一分发包贸知事技能整仓 `tony-apan/maozhishi-skills`／来发信获客模块现行版本为整仓 `1.6.17`／模块 `1.6.15`，不作本包自查依据），标准拉取方式为 `npx skills add tony-apan/laifaxin-agent -g -y`（未指定版本标签，按仓库默认分支内容安装）；本仓库 v6.1.28 至 v6.1.44 的 GitHub Release 未上传安装包附件，官方安装方式为上述直拉命令（不再提供独立 zip 压缩包）。全部技能文件均以源码形式托管在该公开仓库中，可直接在线逐文件审阅。
+来发信官方 Agent 技能本体统一通过 GitHub 公开仓库 `https://github.com/tony-apan/laifaxin-agent` 分发（本包当前发布版本：`v6.1.45`；另注：另一分发包贸知事技能整仓 `tony-apan/maozhishi-skills`／来发信获客模块现行版本为整仓 `1.6.17`／模块 `1.6.15`，不作本包自查依据），标准拉取方式为 `npx skills add tony-apan/laifaxin-agent -g -y`（未指定版本标签，按仓库默认分支内容安装）；本仓库 v6.1.28 至 v6.1.45 的 GitHub Release 未上传安装包附件，官方安装方式为上述直拉命令（不再提供独立 zip 压缩包）。全部技能文件均以源码形式托管在该公开仓库中，可直接在线逐文件审阅。
