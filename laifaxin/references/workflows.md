@@ -77,6 +77,8 @@
 
 回复/转发需使用原邮件真实 ID 和 `replyId/forwardId`，`To/CC` 按回复语义确定，不能将所有原地址盲目加入。保存草稿的接口为 `/mails/mail-save`，与发送分离；新建有 ID，更新可能无 data。
 
+**定时邮件的建立路径**：定时邮件只经 `/mails/sendmail-add` 的定时形态（`sendAtOnce: false` ＋ `timeStart`）建立，该形态整链实测正常（到点发出、改期、取消均可用）。`/mails/mail-save` 保存的草稿即使带 `timeStart`，其状态也不会被置为定时态，到点不发出，`change-timer` 对其改期回「设置定时时间失败」（平台已知缺陷，修复前长期有效，见 `api-params.md` 第十九章）。已用 `mail-save` 建成带 `timeStart` 的草稿时，该草稿不会到点发出，需提醒用户；补救方式为删除该草稿后改用 `sendmail-add` 定时形态重新提交。
+
 ### 邮件移动与删除
 
 `mail-move` 只更新 boxName，不改 maid 或 parent，因此只移动到同一账号、同层的现有目录；回收站使用删除接口。删除普通目录邮件与彻底删除回收站邮件是不同动作。移动和取消定时存在恒成功信封，结果需通过列表读回核对，且不适用调用 `mail-open`（以免额外改变已读状态）。
