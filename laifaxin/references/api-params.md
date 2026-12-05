@@ -1252,6 +1252,190 @@
 - **契约有据**（逐项行号见本章表格出处列）：`AuthorizationInfo`、`AuthorizationGrantStatus`、`AuthorizedApp` 类型声明；全部 4 个网页端 `/oauth/*` 路径、请求体键名与 `readErrorMessage: true` 非 `2xx` 错误正文透传语义；以及 `scripts/laifaxin.py` 中应用侧 `OAUTH_PATHS` 4 端点与 `user_code` 格式校验口径（出处：`references/contracts/apps/web/src/api/authorization.ts`；`references/contracts/packages/api-client/src/client.ts`；`scripts/laifaxin.py`）。
 - **实测待核**：本章全部 4 个接口的服务端实际校验、错误码与返回体形态；`expiresAt`/`createdAt`/`revokedAt` 时间戳单位；`device/info` 对大小写／过期码的响应；`device/decision` 省略 `workspaceId` 或重复提交时的行为；`grants/list` 排序与历史记录保留规则；以及 `grants/revoke` 幂等性与令牌实时失效行为。
 
+## 第二十三章 产品档案与 AI 客群推演（`/profile/*`）
+
+本章覆盖随包 `references/api-catalog.json` 收录的全部 13 个 `/profile/*` 接口，分属两套相互独立的业务族：产品档案族（5 个，`/profile/product-*`，用于 AI 匹配度评分的背景档案）与 AI 客群推演族（8 个，`/profile/inference-product-*` 及 `/profile/inference-segment-*`，用于 AI 获客方案与细分客群生成）。本轮未直调本章任何接口，仅做契约组包分析，服务端运行态校验与边界行为均标**待核**。
+
+### 核心概念与共性口径
+
+- **两套产品接口业务实体与字段独立**：`/profile/product-*`（产品档案，字段为 `product_name` / `main_business` / `core_value_proposition` / `excluded_customer_types` / `other_message`）与 `/profile/inference-product-*`（AI 客群推演方案，字段为 `product_zh` / `product_en` / `product_desc_zh` / `product_exclusions`）在业务实体与字段集合上彼此独立（两族各自使用自己的字段与 ID；主键 ID 是否跨族互通无服务端证据，待核）（契约依据：`references/contracts/apps/web/src/api/products.ts` L7–L10；`references/contracts/apps/web/src/api/rating.ts` L11）。
+- **产品档案组包与读写映射口径（`/profile/product-*`）**：
+  - 主键读写差异：客户端读取列表行时兼容 `_id` 与 `id` 两个键；新增与保存均发送 `productBody(d)` 组装的请求体；新增响应泛型为 `Record<string, unknown> | undefined`，客户端依次取 `id`、`_id` 提取新档案 id，服务端原始响应主键形态待核，新增与保存共用 `productBody(d)`、仅在 `d.id` 为真值时附入 `id`，删除与设默认的请求体则必传 `id`；行内 `isDefault` 为驼峰字段，`userid` 为全小写连写（`products.ts` L13–L19、L22–L58）。
+  - 五字段表单与校验：`PRODUCT_FIELDS` 固定顺序为 `product_name`、`main_business`、`core_value_proposition`、`excluded_customer_types`、`other_message`；客户端 `validateProduct` 要求前两项非空且 5 项经 `trim()` 后各自不超过 `PRODUCT_TEXT_MAX = 512` 字符；`productBody` 对未填可选字段统一发送空串 `""` 而不省略键，`id` 非空时才附带 `id` 键；`pain_points_solved` 仅存在于列表响应，客户端无写入路径（`products.ts` L32–L33、L138–L149、L169–L199）。
+  - 列表分页上限与排序：默认排序 `DEFAULT_PRODUCT_SORT = { create_time: -1 }`；契约注记称后端单页上限为 `100`（`listProductOptions` 逐页按 `pageSize: 100` 拉全量，高于 `100` 可能被校验拒绝或回退至 `15` 条），`keyword` 仅做 `trim()` 不转小写（`products.ts` L60–L105）。
+- **AI 客群推演组包与计费口径（`/profile/inference-*`）**：
+  - 大小写敏感路径例外：`/profile/inference-product-Rename` 的 `Rename` 为**大写 `R`**，其余 7 条均为全小写 kebab-case（契约注记称小写路径返回 404）（`refine.ts` L285–L287）。
+  - 扁平数组返回与常量约束：`inference-product-list` 与 `inference-segment-list` 均无分页：`postEnvelope` 的 data 泛型分别为 `InferenceProduct[] | undefined` 与 `SegmentItem[] | undefined`，封装函数以 `data ?? []` 向调用方返回数组（非 `{ list }` 分页形态）；`INFERENCE_COST = 2`（契约注记称新增推演方案与生成客群两个 AI 动作各扣 2 点，对应 `useAddInferenceProduct` 与 `useGenerateSegments` 成功后均刷新 `account-current`）；单产品下客群上限常量 `SEGMENT_LIMIT = 100`；方案展示名口径 `productLabel` 优先取 `name` 其次 `product_name`，客群项 `segments` 兼容字符串数组与 `{ segment_name?: string }` 对象数组（`refine.ts` L222–L271；`hooks.ts` L253–L274）。
+
+### 接口参数索引表（13 个接口）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /profile/product-list` | `{ current: number, pageSize: number, keyword: string, sort: Record<string, 1 \| -1> }`（`keyword` 经 `trim()` 且不转小写；默认 `sort` 为 `{ create_time: -1 }`；契约注记称后端单页上限为 `100`） | 契约声明返回 `PageResult<Record<string, unknown>> \| undefined`（`{ current?, total?, list? }`），单行经 `toRow` 归一为 `ProductProfile`：`{ id, product_name, main_business, core_value_proposition, excluded_customer_types, other_message, pain_points_solved, isDefault, userid, create_time }`（读 `_id` 或 `id`）；`keyword` 大小写匹配规则、超过 `100` 的 `pageSize` 实际行为、`sort` 可排序键白名单与 `create_time` 时间戳单位**待核** | `references/contracts/apps/web/src/api/products.ts`（`ProductProfile` L22–L38、`toRow` L46–L58、`ProductQuery` L60–L67、`listProducts` L74–L84、`listProductOptions` L86–L105）；`references/contracts/packages/core/src/pagination.ts`（`PageResult` L26–L30） |
+| `POST /profile/product-add` | `productBody(d)`：`{ product_name: string, main_business: string, core_value_proposition: string, excluded_customer_types: string, other_message: string }`（5 键均经 `trim()`，未填可选键传空串 `""`；`id` 为可选键，仅当草稿 `d.id` 为真值时才由 `productBody` 附入——新增与保存共用同一组包函数，是否带 `id` 取决于传入草稿） | 契约声明返回 `Record<string, unknown> \| undefined`，客户端按 `r?.id \|\| r?._id` 提取新建档案 ID；服务端字段长度上限、重名限制、单账号产品档案数量上限、空串与缺省键差异及首个档案是否自动设为默认**待核** | `references/contracts/apps/web/src/api/products.ts`（`ProductDraft` L109–L117、`productBody` L139–L149、`addProduct` L151–L155、`PRODUCT_TEXT_MAX` / `validateProduct` L169–L199） |
+| `POST /profile/product-save` | `productBody(d)`：5 键同新增（均经 `trim()`），另有可选键 `id`（仅当草稿 `d.id` 为真值时附入；编辑既有档案时草稿通常带 `id`） | 契约声明返回 `unknown`；保存既有产品档案内容；保存后是否触发 `pain_points_solved` 重新归纳、不存在或无权 `id` 的错误码以及省略可选键时覆盖或保留语义**待核** | `references/contracts/apps/web/src/api/products.ts`（`productBody` L139–L149、`saveProduct` L157–L158） |
+| `POST /profile/product-delete` | `{ id: string }` | 契约声明返回 `unknown`；删除指定产品档案；删除当前默认产品时是否自动切换默认项、已被 AI 评分引用时的删改约束以及不存在 `id` 的响应**待核** | `references/contracts/apps/web/src/api/products.ts`（`deleteProduct` L160–L161） |
+| `POST /profile/product-default` | `{ id: string }` | 契约声明返回 `unknown`；契约注记称属单向「设为默认」，互斥由后端保证且无取消默认入口；重复对已默认项调用的幂等返回及无效 `id` 错误码**待核** | `references/contracts/apps/web/src/api/products.ts`（`setDefaultProduct` L163–L165） |
+| `POST /profile/inference-product-list` | `{}` | `postEnvelope` 的 data 泛型为 `InferenceProduct[] \| undefined`（无分页信封），`listInferenceProducts` 返回数组、data 缺值时返回 `[]`，单项含 `{ _id?, product_name?, product_zh?, product_en?, name?, segments?: (string \| { segment_name?: string })[], update_time?: number \| string }`；列表排序规则、`segments` 实际元素形状及 `update_time` 类型格式**待核** | `references/contracts/apps/web/src/api/refine.ts`（`InferenceProduct` L222–L233、`productLabel` / `segmentLabel` L252–L256、`listInferenceProducts` L264–L271）；`references/contracts/apps/web/src/api/hooks.ts`（`useInferenceProducts` L231–L233） |
+| `POST /profile/inference-product-add` | `{ product_name: string }` | 契约声明返回 `InferenceProduct`；契约常量 `INFERENCE_COST = 2`（契约注记称扣 2 点、实际扣费待核；成功后客户端刷新 `inference-products` 与 `account-current`）；实际扣点数值、点数不足错误码、方案数量上限、同步生成耗时及空／超长 `product_name` 校验**待核** | `references/contracts/apps/web/src/api/refine.ts`（`InferenceProduct` L222–L233、`INFERENCE_COST` L258–L259、`addInferenceProduct` L273–L274）；`references/contracts/apps/web/src/api/hooks.ts`（`useAddInferenceProduct` L253–L263） |
+| `POST /profile/inference-product-details` | `{ product_id: string }` | 契约声明返回 `InferenceProfile`：`{ product_zh?, product_en?, product_desc_zh?, product_exclusions? }`（客户端 `useInferenceProfile` 设 `gcTime: 0` 每次打开重取）；是否还返回未声明附加键及无效 `product_id` 错误码**待核** | `references/contracts/apps/web/src/api/refine.ts`（`InferenceProfile` L235–L240、`getInferenceProfile` L276–L277）；`references/contracts/apps/web/src/api/hooks.ts`（`useInferenceProfile` L243–L251） |
+| `POST /profile/inference-product-save` | `{ product_id: string, product_zh?: string, product_en?: string, product_desc_zh?: string, product_exclusions?: string }`（展开 `patch: InferenceProfile`） | 契约声明返回 `unknown`；更新推演方案产品档案；部分字段增量更新抑或全量覆盖、字段长度限制及保存后是否影响既有已生成客群**待核** | `references/contracts/apps/web/src/api/refine.ts`（`InferenceProfile` L235–L240、`saveInferenceProfile` L279–L280）；`references/contracts/apps/web/src/api/hooks.ts`（`useSaveInferenceProfile` L276–L286） |
+| `POST /profile/inference-product-Rename` | `{ product_id: string, name: string }`（路径末段 **`Rename` 首字母大写**） | 契约声明返回 `unknown`；重命名推演方案（发送新展示名 `name`；服务端是否保留原始 `product_name` 待核）；名称长度／重名限制、传空串是否恢复原始名及大小写路径在服务端的实际响应**待核** | `references/contracts/apps/web/src/api/refine.ts`（`productLabel` L252、`renameInferenceProduct` L285–L287）；`references/contracts/apps/web/src/api/hooks.ts`（`useRenameInferenceProduct` L288–L295） |
+| `POST /profile/inference-product-delete` | `{ product_id: string }` | 契约声明返回 `unknown`；删除推演方案；是否级联删除下属客群及不存在 `product_id` 的错误码**待核** | `references/contracts/apps/web/src/api/refine.ts`（`deleteInferenceProduct` L282–L283）；`references/contracts/apps/web/src/api/hooks.ts`（`useDeleteInferenceProduct` L297–L303） |
+| `POST /profile/inference-segment-list` | `{ product_id: string }` | `postEnvelope` 的 data 泛型为 `SegmentItem[] \| undefined`，`listSegments` 返回数组、data 缺值时返回 `[]`，单项含 `{ _id?, segment_name?, segment_definition?, ai_reason?, query_en? }`（契约注记称 `query_en` 为写回检索框的唯一字段）；返回顺序、上限与无客群时的空值形态**待核** | `references/contracts/apps/web/src/api/refine.ts`（`SegmentItem` L242–L249、`listSegments` L289–L294）；`references/contracts/apps/web/src/api/hooks.ts`（`useSegments` L235–L241） |
+| `POST /profile/inference-segment-generate` | `{ product_id: string }` | 契约声明返回 `unknown`；为指定推演方案生成细分客群；契约常量 `INFERENCE_COST = 2`（契约注记称扣 2 点、实际扣费待核；成功后客户端刷新 `inference-segments` 与 `account-current`）与 `SEGMENT_LIMIT = 100`；单次生成条数、达到 `100` 上限时的拦截错误码、点数不足报错及是否追加或覆盖已有客群**待核** | `references/contracts/apps/web/src/api/refine.ts`（`INFERENCE_COST` L258–L259、`SEGMENT_LIMIT` L261–L262、`generateSegments` L296–L297）；`references/contracts/apps/web/src/api/hooks.ts`（`useGenerateSegments` L265–L274） |
+
+### 目录对账注记
+
+随包 `references/api-catalog.json` 中 `/profile/*` 前缀实有上述 13 个接口，覆盖率 13 / 13（0 遗漏、0 多出）。另据 `references/contracts/apps/web/src/api/enterprise.ts` L151–L153 注记，历史路径 `/profile/show` 已由 `/profile-show` 取代，未收录于 `/profile/*` 目录面。
+
+### 证据状态
+
+- **实测已核**：无（本轮不直调任何接口，仅做契约组包分析；运行态校验、响应结构与边界行为均留待发布线统一实测）。
+- **契约有据**（逐项行号见本章表格出处列）：`/profile/product-*` 与 `/profile/inference-product-*` 两族实体隔离；`ProductProfile` / `ProductQuery` / `ProductDraft` / `productBody`（空串保键、新增与保存共用 `productBody`、草稿 `d.id` 为真值时附入 `id`）/`validateProduct`（`PRODUCT_TEXT_MAX = 512`、前两项必填）/`listProductOptions` 单页 `100` 上限注记；`InferenceProduct` / `InferenceProfile` / `SegmentItem` 扁平数组返回、`INFERENCE_COST = 2`、`SEGMENT_LIMIT = 100`、`Rename` 大写 `R` 路径例外及 `hooks.ts` 缓存刷新口径（出处：`references/contracts/apps/web/src/api/products.ts`；`references/contracts/apps/web/src/api/refine.ts`；`references/contracts/apps/web/src/api/hooks.ts`；`references/contracts/apps/web/src/api/rating.ts`；`references/contracts/apps/web/src/api/enterprise.ts`；`references/contracts/packages/core/src/pagination.ts`）。
+- **实测待核**：本章全部 13 个接口的服务端实际校验、错误码与返回体形态；`product-list` `pageSize > 100` 行为、`keyword` 大小写规则与 `pain_points_solved` 生成时机；`product-add`/`save`/`delete`/`default` 数量上限、重名限制与默认项切换；`inference-product-add` 与 `inference-segment-generate` 实际扣点数、超时／点数不足错误码与 `SEGMENT_LIMIT` 服务端上限；以及 `inference-product-Rename` 大小写路径与空名处理。
+
+## 第二十四章 发送时段设置（`/settings/sequence/*`）
+
+本章覆盖任务书指定的 5 个 `/settings/sequence/schedule-*` 发送时段接口（`/settings/sequence/schedule-list`、`/settings/sequence/schedule-add`、`/settings/sequence/schedule-save`、`/settings/sequence/schedule-delete`、`/settings/sequence/schedule-default`），用于配置自动化营销跟进计划的 7×24 可发送时间窗口与时区。本轮未直调本章任何接口，仅做契约组包分析，服务端运行态细节均标**待核**。
+
+### 核心概念与共性口径
+
+- **主键读写映射与分页信封**：发送时段后端列表行主键为 `_id`，编辑／删除／设默认请求体一律使用 `id`；列表响应的 data 声明为 `PageResult<T>`（`current`、`total`、`list` 三字段在类型定义中均为可选，见 `packages/core/src/pagination.ts` L26–L30），默认排序 `DEFAULT_SORT = { create_time: -1 }`，列表请求恒带 `filter: {}`（契约依据：`references/contracts/apps/web/src/api/sending.ts` L13–L17、L37–L41、L50–L57、L612–L649）。
+- **`time_windows` 7×24 半开区间与规整口径**：
+  - 星期键集合 `DAY_KEYS` 为 7 个全小写英文星期名：`monday`、`tuesday`、`wednesday`、`thursday`、`friday`、`saturday`、`sunday`（`sending.ts` L497–L506）。
+  - 区间形状为整数小时半开区间 `[start, end)`（`0 <= start < end <= 24`，不跨天）；服务端下发时可省略无窗口的星期键（`TimeWindows = Partial<Record<DayKey, HourSpan[]>>`），客户端 `normalizeWindows` 将其规整为写满 7 键的 `FullWindows`（小数小时向外取整 `floor(start)` / `ceil(end)`，重叠及相邻区间经 `mergeSpans` 合并）；提交体 `scheduleBody` 固定写满全部 7 个键，默认新建模板 `workdayWindows` 为周一至周五 `[[9, 18]]`、周六日 `[]`（`sending.ts` L508–L554、L669–L702）。
+- **时区选项与客户端校验**：默认时区 `DEFAULT_TIME_ZONE = "Asia/Shanghai"`；前端内置 26 个 IANA 时区 ID 列表常量 `TIME_ZONES`（客户端内置列表，服务端是否据此校验待核）（仅存 IANA ID，不固化 UTC 偏移）；客户端 `validateSchedule` 要求 `name.trim()` 非空、`time_zone` 非空且 `hasAnyWindow(time_windows)` 为真（7 天中至少存在一段有效窗口）（`sending.ts` L624、L717–L757）。
+
+### 接口参数索引表（5 个接口）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /settings/sequence/schedule-list` | `{ current: number, pageSize: number, keyword: string, filter: {}, sort: Record<string, 1 \| -1> }`（`keyword` 缺省为空串 `""`，`sort` 缺省为 `{ create_time: -1 }`，恒附 `filter: {}`；跟进计划下拉选择器 `listSchedules` 传 `{ current: 1, pageSize: 100 }`） | 契约声明返回 `PageResult<Record<string, unknown>> \| undefined`（`{ current?, total?, list? }`），单行经 `toScheduleRow` 归一为 `ScheduleRow`：`{ id, name, time_zone, skip_holidays, time_windows, isDefault, userid, create_time }`（读 `_id`；`time_zone` 缺省回退 `"Asia/Shanghai"`；`time_windows` 经 `normalizeWindows` 规整）；`pageSize` 上限、`filter` 支持的筛选键、`keyword` 匹配范围与 `create_time` 单位**待核** | `references/contracts/apps/web/src/api/sending.ts`（`unwrapPage` L37–L41、`ListQuery` / `DEFAULT_SORT` L50–L57、`normalizeWindows` L537–L554、`ScheduleRow` L612–L622、`toScheduleRow` L626–L635、`listScheduleRows` L637–L649、`listSchedules` L652–L659）；`references/contracts/packages/core/src/pagination.ts`（`PageResult` L26–L30） |
+| `POST /settings/sequence/schedule-add` | `scheduleBody(d)`：`{ name: string, time_zone: string, skip_holidays: boolean, time_windows: Record<DayKey, [number, number][]> }`（`name` 经 `trim()`；`time_windows` 写满 7 个星期键，每段 `[start, end)` 为整数半开区间） | 契约声明返回 `unknown`；新建发送时段方案；服务端是否返回新建 `_id`/`id`、服务端是否接受客户端列表外的 IANA 时区、空 `time_windows` 校验、`skip_holidays` 节假日库口径、名称长度／重名与数量上限**待核** | `references/contracts/apps/web/src/api/sending.ts`（`DAY_KEYS` / `TimeWindows` / `FullWindows` L497–L512、`ScheduleDraft` L661–L667、`scheduleBody` L697–L702、`addSchedule` L704–L705、`validateSchedule` L717–L724、`TIME_ZONES` L730–L757） |
+| `POST /settings/sequence/schedule-save` | `{ ...scheduleBody(d), id: string }`（含 `id`、`name`、`time_zone`、`skip_holidays`、`time_windows` 5 键） | 契约声明返回 `unknown`；更新既有发送时段；修改正在被跟进计划引用的时段是否实时生效、以及无效／无权 `id` 错误码**待核** | `references/contracts/apps/web/src/api/sending.ts`（`scheduleBody` L697–L702、`saveSchedule` L707–L708） |
+| `POST /settings/sequence/schedule-delete` | `{ id: string }` | 契约声明返回 `unknown`；删除指定发送时段；删除默认时段或已被跟进计划绑定的时段时服务端是否拦截及错误码**待核** | `references/contracts/apps/web/src/api/sending.ts`（`deleteSchedule` L710–L711） |
+| `POST /settings/sequence/schedule-default` | `{ id: string }` | 契约声明返回 `unknown`；契约注记称属单向「设为默认」，后端保证互斥且无取消默认入口；重复设默认幂等性及无效 `id` 错误码**待核** | `references/contracts/apps/web/src/api/sending.ts`（`setDefaultSchedule` L713–L715） |
+
+### 目录对账注记
+
+随包 `references/api-catalog.json` 中 `/settings/*` 前缀共收录 8 个接口：本章收录全部 5 个 `/settings/sequence/schedule-*` 接口（5 / 5 覆盖）；其余 3 个 `/settings/*` 接口归属其他业务域，不计入本章统计，分别为：字段管理全量读取 `POST /settings/fields/show`（`references/contracts/packages/api-client/src/fields.ts` L8，已在第十三章目录对账注记中点名）与标签删除 `POST /settings/tags-delete`、`POST /settings/tags/contact-delete`（`references/contracts/apps/web/src/api/tags.ts` L99–L103）。
+
+### 证据状态
+
+- **实测已核**：无（本轮不直调任何接口，仅做契约组包分析；运行态校验、响应结构与边界行为均留待发布线统一实测）。
+- **契约有据**（逐项行号见本章表格出处列）：5 个 `/settings/sequence/schedule-*` 路径；`_id` 读／`id` 写主键映射、`PageResult` 分页形态（三字段均可选）与 `filter: {}` / `DEFAULT_SORT = { create_time: -1 }`；`DAY_KEYS` 7 键、`[start, end)` 整数半开区间与 `normalizeWindows` 小数向外取整及合并规则、`scheduleBody` 写满 7 键；`DEFAULT_TIME_ZONE = "Asia/Shanghai"`、`TIME_ZONES` 客户端内置的 26 个 IANA 时区选项与 `validateSchedule` 校验规则（出处：`references/contracts/apps/web/src/api/sending.ts`；`references/contracts/packages/core/src/pagination.ts`）。
+- **实测待核**：本章全部 5 个接口的服务端实际校验、错误码与返回体形态；`schedule-list` `pageSize` 上限与 `filter` 支持键；`schedule-add`/`save` 对客户端列表外时区、小数区间、空窗口与 `skip_holidays` 的服务端行为；以及 `schedule-delete`/`default` 对默认项或被引用时段的约束。
+
+## 第二十五章 推广合伙人与成长任务（`/partner/*`）
+
+本章覆盖随包 `references/api-catalog.json` 收录的全部 7 个 `/partner/*` 接口，分属推广返佣与记录查询（4 个：`/partner/invite-info`、`/partner/invite-record`、`/partner/invite-commission`、`/partner/cash-out`）以及成长任务与邀请码绑定（3 个：`/partner/invite-status`、`/partner/invite-reward`、`/partner/invite-bind`）。本章 `invite-status` 已吸收发布线 2026-12-05 实测记录，其余 6 个接口未直调、仅做契约组包分析，服务端运行态细节均标**待核**。
+
+### 核心概念与共性口径
+
+- **跨接口金额单位差异（厘 vs 元）**：
+  - 推广汇总（`/partner/invite-info` 的 `inviteCost` / `commAmount` / `commission`）、邀请记录（`/partner/invite-record` 的 `costAmount` / `commAmount`）与佣金明细（`/partner/invite-commission` 的 `total_fee` / `commission`）在契约中按**厘**计价（`1 元 = 1000 厘`，与订单接口的「分」不同；格式化工具 `partnerMoney(value, 'li')` 除以 `1000`）（契约依据：`references/contracts/apps/web/src/api/partner.ts` L9–L13、L112–L123）。
+  - 提现记录（`/partner/cash-out` 的 `money` / `tax` / `real`）在契约注记中已为**元**（不再除以 `1000`，对应 `partnerMoney(value, 'yuan')`）（`partner.ts` L37–L40、L112–L123）。
+- **提现查写分离与跨章关联**：本章 `POST /partner/cash-out` 仅用于**分页查询提现记录**；实际发起提现申请的写接口为第二十六章 `POST /payment/cash-out`（均定义于 `apps/web/src/api/partner.ts`），提现前查询银行卡列表与可用佣金的接口为 `POST /account/bank-info`（`partner.ts` L63），提现短信验证码通过 `/account/verify-captcha`（`action: "cash"`）发送（`personal.ts` L51–L52）。
+- **成长任务三态编码**：`/partner/invite-status` 的 `postEnvelope` data 泛型为 `unknown`，客户端再以 zod `inviteStatusSchema.parse(...)` 校验并返回解析结果（原始响应可与解析结果不同），`inviteFriendsStatus` 与 `inviteWroteStatus` 仅接受字面量 `0 | 1 | 2`（`0` = 未满足条件，`1` = 可领取，`2` = 已领取；契约注记称缺失状态不可当作已完成），`pid` 为 `nullish` 时归一为空串 `""`；领取奖励 `GrowthTaskType` 枚举为 `"inviteFriends" | "inviteWrote"`（契约依据：`references/contracts/apps/web/src/api/growth-tasks.ts` L4–L27）。
+- **推广链接拼接规则**：客户端 `inviteLink(origin, code)` 拼接路径 `/regist/${encodeURIComponent(code)}`；不可提现条件判断 `cashUnavailable(info)` 检查 `info.monthCashed`（当月已提现）或 `info.commission < 100000`（不足 100 元，即 100000 厘）（`partner.ts` L99–L100、L108–L111）。
+
+### 接口参数索引表（7 个接口）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /partner/invite-info` | `{}` | 契约声明返回 `InviteInfo`：`{ inviteCode: string, inviteCount: number, inviteCost: number, commAmount: number, commission: number, monthCashed: boolean }`（金额字段单位为**厘**，`1 元 = 1000 厘`）；企业子账号或新账号的返回形态、以及 `monthCashed` 自然月重置时区口径**待核** | `references/contracts/apps/web/src/api/partner.ts`（`InviteInfo` L6–L14、`getInviteInfo` L56、`cashUnavailable` L99–L100、`partnerMoney` L112–L123） |
+| `POST /partner/invite-record` | `PageQuery`：`{ current: number, pageSize: number, filter?: Record<string, unknown>, sort?: Record<string, 1 \| -1> }` | 契约声明返回 `PageResult<InviteRecord>`（`{ current?, total?, list? }`），单行含 `{ _id: string, uid: string, nickname?: string, hasWechat?: boolean, hasPhone?: boolean, costAmount?: number, commAmount?: number, create_time?: number }`；`costAmount`/`commAmount` 实际单位（厘）、`sort`/`filter` 支持键及 `create_time` 时间戳单位**待核** | `references/contracts/apps/web/src/api/partner.ts`（`InviteRecord` L15–L24、`listInviteRecords` L57–L58）；`references/contracts/packages/core/src/pagination.ts`（`PageQuery` / `PageResult` L10–L30） |
+| `POST /partner/invite-commission` | `PageQuery`：`{ current: number, pageSize: number, filter?: Record<string, unknown>, sort?: Record<string, 1 \| -1> }` | 契约声明返回 `PageResult<CommissionRecord>`（`{ current?, total?, list? }`），单行含 `{ _id: string, uid: string, total_fee?: number, commission?: number, create_time?: number }`；`total_fee`/`commission` 实际单位（厘）、返佣比例与入账时机及 `sort`/`filter` 支持键**待核** | `references/contracts/apps/web/src/api/partner.ts`（`CommissionRecord` L25–L31、`listCommissionRecords` L59–L60）；`references/contracts/packages/core/src/pagination.ts`（`PageQuery` / `PageResult` L10–L30） |
+| `POST /partner/cash-out` | `PageQuery`：`{ current: number, pageSize: number, filter?: Record<string, unknown>, sort?: Record<string, 1 \| -1> }`（本接口为**提现记录查询**，非发起提现） | 契约声明返回 `PageResult<CashRecord>`（`{ current?, total?, list? }`），单行含 `{ _id: string, type?: string, bankName?: string, cardId?: string, money?: number, tax?: number, real?: number, status?: string, create_time?: number }`（契约注记 `money`/`tax`/`real` 单位为**元**）；`type`/`status` 枚举值、`cardId` 是否脱敏及 `sort`/`filter` 支持键**待核** | `references/contracts/apps/web/src/api/partner.ts`（`CashRecord` L32–L43、`listCashRecords` L61–L62、`partnerMoney` L112–L123）；`references/contracts/packages/core/src/pagination.ts`（`PageQuery` / `PageResult` L10–L30） |
+| `POST /partner/invite-status` | `{}` | 客户端以 `postEnvelope<unknown>` 取得原始响应后经 zod `inviteStatusSchema` 校验解析为 `InviteStatus`：`{ uid: string, pid: string, inviteBindCount: number, inviteFriendsStatus: 0 \| 1 \| 2, inviteWroteStatus: 0 \| 1 \| 2 }`（`0` 未满足、`1` 可领、`2` 已领；`pid` 为 `null`/`undefined` 时归一为空串 `""`）；达成 `inviteFriends`/`inviteWrote` 的服务端具体门槛与 `pid` 含义**待核** | `references/contracts/apps/web/src/api/growth-tasks.ts`（`taskStatus` / `inviteStatusSchema` L4–L17、`getInviteStatus` L20–L21） |
+| `POST /partner/invite-reward` | `{ type: "inviteFriends" \| "inviteWrote" }` | 契约声明返回 `void`；领取对应成长任务奖励；两类任务具体奖励内容与额度、未达标或重复领取时的错误码**待核** | `references/contracts/apps/web/src/api/growth-tasks.ts`（`GrowthTaskType` L18、`claimInviteReward` L23–L24） |
+| `POST /partner/invite-bind` | `{ inviteCode: string }`（客户端对 `inviteCode` 执行 `trim()`） | 契约声明返回 `{ pid: string }`；补绑邀请人邀请码；已绑定后重绑、自绑本人邀请码、注册超时窗口限制及无效邀请码的错误码**待核** | `references/contracts/apps/web/src/api/growth-tasks.ts`（`bindInviteCode` L26–L27） |
+
+### 目录对账注记
+
+随包 `references/api-catalog.json` 中 `/partner/*` 前缀实有上述 7 个接口，覆盖率 7 / 7（0 遗漏、0 多出）。同文件 `apps/web/src/api/partner.ts` 另调用 `POST /account/bank-info`（L63）与 `POST /payment/cash-out`（L96），按路径前缀分别归属 `/account/*` 与第二十六章 `/payment/*`，未计入本章 7 条统计。
+
+### 证据状态
+
+- **实测已核**：`POST /partner/invite-status`（发布线 2026-12-05 实测成功，当前测试账号样本）：服务端返回 8 键（`uid`、`inviteCount`、`inviteBindCount`、`inviteFriendsStatus`、`inviteWroteStatus`、`socialGroupStatus`、`discountBuyStatus`、`discountEndTime`）。与客户端 zod schema 的 5 键相比，两者共有 4 键（`uid`、`inviteBindCount`、`inviteFriendsStatus`、`inviteWroteStatus`）；样本另含 schema 未声明的 4 键，且缺少 schema 中的 `pid`（nullish，客户端解析时补为空串）——客户端解析后仅保留 schema 键并补出 `pid`。其余 6 个接口未直调。
+- **契约有据**（逐项行号见本章表格出处列）：7 个 `/partner/*` 路径；`InviteInfo` / `InviteRecord` / `CommissionRecord` 厘单位与 `CashRecord` 元单位分化口径；`PageQuery` / `PageResult` 分页信封；`inviteStatusSchema`（`0 \| 1 \| 2` 三态与 `pid` 空值归一）、`GrowthTaskType` 与 `inviteCode.trim()`；以及 `cashUnavailable` / `inviteLink` / `partnerMoney` 客户端逻辑（出处：`references/contracts/apps/web/src/api/partner.ts`；`references/contracts/apps/web/src/api/growth-tasks.ts`；`references/contracts/packages/core/src/pagination.ts`）。
+- **实测待核**：本章其余 6 个未直调接口的服务端实际校验、错误码与返回体形态（`invite-status` 已有当前测试账号成功样本，其他账号、异常响应与边界行为仍待核）；各金额字段运行态单位（厘／元）与 `create_time` 单位；`cash-out` 查询行的 `type`/`status` 枚举与卡号脱敏；`invite-status`/`invite-reward` 的任务门槛、奖励发放内容与幂等报错；以及 `invite-bind` 的绑定时限与冲突拦截规则。
+
+## 第二十六章 AI 查看额度与支付提现（`/benefits/*`＋`/payment/*`）
+
+本章合并覆盖随包 `references/api-catalog.json` 收录的全部 2 个 `/benefits/*` 接口（`/benefits/refine-data`、`/benefits/refine-auto-charge`）与全部 2 个 `/payment/*` 接口（`/payment/cash-out`、`/payment/qr-order-check`），共 4 个接口，分别对应 AI 企业库查看额度管理、合伙人佣金提现申请与扫码充值订单状态轮询。本章 `refine-data` 已吸收发布线 2026-12-05 实测记录，其余 3 个接口未直调、仅做契约组包分析，服务端运行态细节均标**待核**。
+
+### 核心概念与共性口径
+
+- **AI 查看额度与免费用户翻页边界（`/benefits/*`）**：`RefineBenefits` 承载当前账号的会员等级（`vip`）、是否企业工作区（`isOrg`）、日／月查看上限与已用量（`dailyLimit` / `monthlyLimit` / `dailyUsed` / `monthlyUsed`）、月度自动扣点计数与开关（`monthlyChargeCount` / `monthlyAutoCharge`）及 `svipClaimed`；客户端以 `!b?.vip` 判定免费用户（`isFreeUser`），并设常量 `FREE_MAX_PAGE = 3`；`useRefineBenefits` 未设 `staleTime` 等缓存选项（`hooks.ts` L225–L227 仅含 queryKey 与 queryFn）（契约依据：`references/contracts/apps/web/src/api/refine.ts` L198–L218；`references/contracts/apps/web/src/api/hooks.ts` L224–L227）。
+- **佣金提现表单校验与个税口径（`/payment/cash-out`）**：
+  - 请求体在发出前经 zod `cashSchema.parse(value)` 校验：`realName` 非空、`bankName` 非空（前端内置 13 家银行常量 `BANKS`）、`cardId` 经 `trim()` 后匹配 `/^[1-9](?:\d{14}|\d{15}|\d{18})$/`（15 / 16 / 19 位数字且首位非 0）、`money` 为 `100`–`10000` 元且满足 `money % 100 === 0`、`captcha` 复用 `codeSchema`（`trim()` 后 6 位数字 `/^\d{6}$/`，验证码由 `/account/verify-captcha` `{ type, action: "cash" }` 下发）（契约依据：`references/contracts/apps/web/src/api/partner.ts` L65–L96；`references/contracts/apps/web/src/api/personal.ts` L23–L26、L51–L52）。
+  - 客户端提现金额上限与税费试算：`maximumCash(commission)` 按可用佣金（厘）计算 `Math.max(0, Math.min(10000, Math.floor(commission / 100000) * 100))`；`cashBreakdown(money)` 估算劳务报酬税额（`<= 800` 免税；`800`–`4000` 按 `(amount - 800) * 0.2`；`> 4000` 按 `amount * 0.16`，四舍五入至分）（`partner.ts` L97–L107）。
+- **扫码支付轮询特殊传输口径（`/payment/qr-order-check`）**：该接口不走 `postEnvelope`，而直接调用 `fetchJson<Envelope<{ done?: boolean }>>` 显式发 `method: "POST"` 与 `body: JSON.stringify({ id, host: window.location.host })`；契约注记称未支付时后端可能返回 `success: false` 且不含 `message`，客户端将其视为等待态返回 `{ done: false }`，仅在 `!result.success && result.message` 时抛出异常（契约依据：`references/contracts/apps/web/src/api/expenses.ts` L74–L82；`references/contracts/apps/web/src/api/client.ts` L32–L40）。
+
+### 接口参数索引表（4 个接口）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /benefits/refine-data` | `{}` | 契约声明返回 `RefineBenefits`：`{ vip?: number, isOrg?: boolean, dailyLimit?: number, monthlyLimit?: number, dailyUsed?: number, monthlyUsed?: number, monthlyChargeCount?: number, monthlyAutoCharge?: boolean, svipClaimed?: boolean }`；各会员等级与企业子账号的实际配额数值、日／月重置时间口径及 `svipClaimed` 触发条件**待核** | `references/contracts/apps/web/src/api/refine.ts`（`RefineBenefits` L198–L208、`getRefineBenefits` L210、`FREE_MAX_PAGE` / `isFreeUser` L217–L218）；`references/contracts/apps/web/src/api/hooks.ts`（`useRefineBenefits` L224–L227） |
+| `POST /benefits/refine-auto-charge` | `{ status: boolean }`（契约注记仅由用户主动切换本月超额查看自动扣点设置时调用） | 契约声明返回 `unknown`；开启或关闭月度超额查看自动扣点；无权限或免费用户调用时的错误码、每次超额扣点数及生效即时性**待核** | `references/contracts/apps/web/src/api/refine.ts`（`setRefineAutoCharge` L212–L214） |
+| `POST /payment/cash-out` | `cashSchema.parse(value)`：`{ realName: string, bankName: string, cardId: string, money: number, captcha: string }`（`cardId` 为 15/16/19 位数字、`money` 为 `100`–`10000` 元且百元整数倍、`captcha` 为 6 位数字验证码） | 契约声明返回 `void`；提交合伙人佣金提现申请（单位为**元**，与 `/partner/invite-info` 的厘单位不同）；当月已提现拦截错误码、余额不足／未实名／姓名与实名不一致校验、非 `BANKS` 列表银行名支持度、验证码有效期及扣税实际算法**待核** | `references/contracts/apps/web/src/api/partner.ts`（`BANKS` L65–L79、`cashSchema` / `CashInput` L80–L94、`requestCash` L95–L96、`maximumCash` / `cashUnavailable` / `cashBreakdown` L97–L107）；`references/contracts/apps/web/src/api/personal.ts`（`codeSchema` L23–L26、`sendVerification` L51–L52） |
+| `POST /payment/qr-order-check` | 经 `fetchJson` 发送 `{ id: string, host: string }`（`host` 取自 `window.location.host`；`id` 为充值订单 ID） | 客户端将 HTTP JSON 按 `Envelope<{ done?: boolean }>` 读取，封装函数仅在 `result.success && result.data?.done === true` 时返回 `{ done: true }`；契约注记称未支付时可能返回 `success: false` 且无 `message`（客户端映射为等待态 `{ done: false }`）；支付完成时服务端实际返回形态待核；`host` 校验用途、已取消／已超时订单返回形态、轮询限频及不存在 `id` 的响应**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`checkRechargeOrder` L74–L82）；`references/contracts/apps/web/src/api/client.ts`（`fetchJson` L32–L40） |
+
+### 目录对账注记
+
+随包 `references/api-catalog.json` 中 `/benefits/*` 前缀实有上述 2 个接口（2 / 2 覆盖），`/payment/*` 前缀实有上述 2 个接口（2 / 2 覆盖），合计 4 / 4（0 遗漏、0 多出）。
+
+### 证据状态
+
+- **实测已核**：`POST /benefits/refine-data`（发布线 2026-12-05 实测成功，当前测试账号样本）：返回 11 键——`RefineBenefits` 声明的 9 键全部出现，另有契约未声明的 `dailyUsedUp`、`monthlyUsedUp` 两键。其余 3 个接口未直调。
+- **契约有据**（逐项行号见本章表格出处列）：`RefineBenefits` 9 键、`FREE_MAX_PAGE = 3`、`isFreeUser` 与 `setRefineAutoCharge`；`BANKS` 13 家银行、`cashSchema`（含 `cardId` 正则、`money` 百元步长与范围、`codeSchema` 6 位验证码）、`maximumCash` / `cashBreakdown` 口径；以及 `/payment/qr-order-check` 经 `fetchJson` 传 `{ id, host }` 与无 `message` 等待态处理逻辑（出处：`references/contracts/apps/web/src/api/refine.ts`；`references/contracts/apps/web/src/api/hooks.ts`；`references/contracts/apps/web/src/api/partner.ts`；`references/contracts/apps/web/src/api/personal.ts`；`references/contracts/apps/web/src/api/expenses.ts`；`references/contracts/apps/web/src/api/client.ts`）。
+- **实测待核**：本章其余 3 个未直调接口的服务端实际校验、错误码与返回体形态（`refine-data` 已有当前测试账号成功样本，其他账号、异常响应与边界行为仍待核）；`refine-data` 各等级配额与重置周期；`refine-auto-charge` 免费账号／子账号权限与扣点规则；`payment/cash-out` 实名／月度限次／税额结算与错误码；以及 `payment/qr-order-check` 的 `host` 校验与已取消／超时订单响应。
+
+## 第二十七章 费用中心、充值订单与赠送权益（`/expenses/*`）
+
+本章覆盖随包 `references/api-catalog.json` 收录的全部 12 个 `/expenses/*` 接口，涵括礼包码兑换（1）、可用佣金查询（1）、每月赠送权益查询与领取（2）、充值商品与下单／查单／取消／删除（5）、充值订单列表与各状态计数（2）以及点数消费明细（1）。本轮未直调本章任何接口，仅做契约组包分析，服务端运行态细节均标**待核**。
+
+### 核心概念与共性口径
+
+- **货币单位与点数单位三套口径（核心差异）**：
+  - **分（货币）**：订单列表 `OrderRow.total`（`expenses.ts` L109–L110）、`/expenses/user-extra` 返回的 `commission`（`expenses.ts` L93–L95）以及关联优惠券 `Coupon.minus_price` / `minimum`（`topbar.ts` L60–L63）在契约中均以**分**为单位。
+  - **元（货币）**：`/expenses/pay/order-create` 请求体中的 `payCommission` 在契约注记中以**元**为单位（与 `/expenses/user-extra` 返回的 `commission` 分单位不同，`expenses.ts` L93）。
+  - **点数（非货币）**：`/expenses/billing/show` 返回的 `BillingRow.count`（正数入账、负数消耗）与 `BillingRow.total`（变动后剩余点数）均为**点数**而非金额（契约依据：`references/contracts/packages/core/src/pagination.ts` L3–L4；`references/contracts/apps/web/src/api/expenses.ts` L151–L154）。
+- **通用分页信封与时间筛选拼写**：`listOrders` 与 `listBilling` 共用 `PageQuery`（`{ current, pageSize, filter?, sort? }`）与 `PageResult<T>`（`{ current?, total?, list? }`，数组键名为 `list` 而非 `data`）；契约文件头注记称时间筛选器「昨天」对应的服务端值为 `yestoday`（契约原文拼写，照录）（契约依据：`references/contracts/packages/core/src/pagination.ts` L1–L30）。
+- **订单状态与消费明细双域字段**：
+  - 充值订单状态 `OrderStatus` 为 `0 | 1 | 2`（`0` = 待付款、`1` = 已支付、`2` = 已取消）（`expenses.ts` L99–L100）。
+  - 消费明细 `BillingRow` 中，字段注释称 `source` 为账单分类（对应 `BILLING_TYPES` 8 值：`"total" | "recharge" | "exchange" | "admin" | "send" | "search" | "verify" | "ai"`，其中收入类为充值／兑换／赠送，消耗类为发送／获客／验证／AI），而 `type` 字段注释描述为点数桶（契约注记含 `giveCount` / `creditCount` / `search` / `sendCount` / `ai`），与 `source` 不同域；说明文案键名为 `message` 而非 `desc`（`expenses.ts` L128–L156）。
+- **每月赠送权益状态判定**：`/expenses/give-status` 返回的 `GiveStatus` 中，客户端按字段空值判定领取状态：`creditCount` 与 `verifyCount` 为 `null` 或 `undefined` 视为本期尚未领取，`0` 视为已领取但已用完（客户端判定口径）；领取枚举 `GiveType = "creditCount" | "verifyCount"`；客户端 `useGiveStatus` 每 30 分钟轮询刷新（`topbar.ts` L99–L116；`hooks.ts` L164–L170）。
+
+### 接口参数索引表（12 个接口）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /expenses/cdkey/redeem-code` | `{ cdkey: string }`（客户端对 `cdkey` 执行 `trim()`） | 契约声明返回 `unknown`；兑换礼包码／卡密；返回体是否包含到账点数或权益明细、已使用／过期／不存在卡密错误码及大小写敏感性与频控**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`redeemCode` L13–L14） |
+| `POST /expenses/give-status` | `{}` | 契约声明返回 `GiveStatus`：`{ creditCount?: number \| null, creditQuota?: number, creditExpireTime?: number, verifyCount?: number \| null, verifyQuota?: number, verifyExpireTime?: number }`（客户端判定口径：`null`/`undefined` 视为本期未领，`0` 视为已领且用完）；时间戳单位（秒／毫秒）及不同会员等级／企业账号的配额差异**待核** | `references/contracts/apps/web/src/api/topbar.ts`（`GiveStatus` L99–L107、`getGiveStatus` L111、`pendingGiveCount` L115–L116）；`references/contracts/apps/web/src/api/hooks.ts`（`useGiveStatus` L164–L170） |
+| `POST /expenses/give-get` | `{ type: "creditCount" \| "verifyCount" }` | 契约声明返回 `unknown`；领取当期每月赠送额度（点数或验证额度）；重复领取错误码、无资格账号响应及到账后是否返回最新额度**待核** | `references/contracts/apps/web/src/api/topbar.ts`（`GiveType` L109、`claimGive` L112） |
+| `POST /expenses/sell-goods` | `{}` | 契约声明返回 `SellGoodsResult`：`{ countGoods?: RechargeGood[], vipGoods?: Record<string, { goods?: RechargeGood[] }> }`，其中 `RechargeGood` 含 `{ goodsType?, goodsId, name?, subject?, desc?, price, count?, items?: { id: string, count: number }[], recommend?, disabled? }`（客户端 `useSellGoods` 缓存 `staleTime = 60000` 毫秒）；`price` 单位（分／元）、`vipGoods` 键名集合与企业／个人工作区差异**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`RechargeGood` L18–L30、`SellGoodsResult` L32–L36、`getSellGoods` L54）；`references/contracts/apps/web/src/api/hooks.ts`（`useSellGoods` L124–L126） |
+| `POST /expenses/user-extra` | `{}` | 契约声明返回 `{ commission?: number }`（契约注记单位为**分**，与 `/expenses/pay/order-create` 的 `payCommission` 元单位不同）；无推广佣金时的返回值（`0` 或省略）及与 `/partner/invite-info`（厘）换算一致性**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`getRechargeExtra` L93–L95） |
+| `POST /expenses/pay/order-create` | `{ goodsType: string, goodsId: string, goodsCount?: number, goodsPrice?: number, ticket_money?: number, ticket_id?: string, useCommission?: boolean, payCommission?: number }`（客户端默认注入 `goodsCount: 1`，再以 `...params` 覆盖；契约注记 `payCommission` 单位为**元**） | 契约声明返回 `{ order_id?: string }`；创建充值订单；`goodsPrice`/`ticket_money` 单位与服务端复算校验、`useCommission` 与 `payCommission` 耦合关系、优惠券抵扣门槛及全额抵扣时是否直接成单**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`createRechargeOrder` L56–L69、L93） |
+| `POST /expenses/pay/order-info` | `{ id: string }`（订单 ID） | 契约声明返回 `RechargeOrderInfo`：`{ order_id: string, id?: string, total?: number, pay_amount?: number, url?: string, subject?: string, status?: 0 \| 1 \| 2 \| number, goods_type?: string, goods_count?: number, commission?: number, minus_price?: number, create_time?: number, app?: "wechat" \| "alipay" \| string }`；各金额键单位（分／元）、`url` 支付二维码有效期与支付渠道切换机制**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`RechargeOrderInfo` L38–L52、`getRechargeOrder` L71–L72） |
+| `POST /expenses/pay/order-cancel` | `{ id: string }` | 契约声明返回 `unknown`；取消待付款充值订单；取消后优惠券／预占佣金是否退回、对已支付或已取消订单调用的错误码**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`cancelOrder` L120–L121） |
+| `POST /expenses/pay/order-delete` | `{ id: string }` | 契约声明返回 `unknown`；删除充值订单记录；可删除的 `status` 范围（如是否允许删待付款或已支付订单）及软删／硬删行为**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`deleteOrder` L123–L124） |
+| `POST /expenses/orders/show` | `PageQuery`：`{ current: number, pageSize: number, filter?: Record<string, unknown>, sort?: Record<string, 1 \| -1> }` | 契约声明返回 `PageResult<OrderRow>`（`{ current?, total?, list? }`），单行含 `{ _id?, order_id?, status?: 0 \| 1 \| 2 \| number, goods_type?: string, subject?: string, total?: number, create_time?: number }`（`total` 单位为**分**）；`filter` 支持的筛选键（如 `status`/时间范围）与 `sort` 可排序键**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`OrderStatus` / `OrderRow` L99–L112、`listOrders` L114–L115）；`references/contracts/apps/web/src/api/hooks.ts`（`useOrders` L128–L134）；`references/contracts/packages/core/src/pagination.ts`（`PageQuery` / `PageResult` L10–L30） |
+| `POST /expenses/orders/show-count` | `{}` | 契约声明返回 `Record<string, number>`（客户端 `useOrderCounts` 缓存 `staleTime = 30000` 毫秒）；返回对象的实际键名集合（如按 `OrderStatus` `"0"`/`"1"`/`"2"` 或 `"all"` 分桶）**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`countOrders` L117–L118）；`references/contracts/apps/web/src/api/hooks.ts`（`useOrderCounts` L136–L138） |
+| `POST /expenses/billing/show` | `PageQuery`：`{ current: number, pageSize: number, filter?: Record<string, unknown>, sort?: Record<string, 1 \| -1> }` | 契约声明返回 `PageResult<BillingRow>`（`{ current?, total?, list? }`），单行含 `{ _id?, userid?, source?, type?, message?, count?, total?, create_time?: number }`（契约注记称 `source` 为账单分类（值域即 `BILLING_TYPES`）、`type` 为点数桶，二者在类型声明中均为 `string`；`count`/`total` 单位为**点数**而非货币、`message` 为说明文案）；`filter` 实际支持键（含 `source`/时间范围 `yestoday` 等）、`type` 点数桶完整枚举及 `create_time` 单位**待核** | `references/contracts/apps/web/src/api/expenses.ts`（`BILLING_TYPES` / `BillingType` L128–L140、`BillingRow` L142–L156、`listBilling` L158–L159、`billingTone` L165–L168）；`references/contracts/apps/web/src/api/hooks.ts`（`useBillingRecords` L140–L146）；`references/contracts/packages/core/src/pagination.ts`（L1–L30） |
+
+### 目录对账注记
+
+随包 `references/api-catalog.json` 中 `/expenses/*` 前缀实有上述 12 个接口，覆盖率 12 / 12（0 遗漏、0 多出）。同文件 `apps/web/src/api/expenses.ts` 另调用 `POST /payment/qr-order-check`（L76，已归入第二十六章）与 `POST /ticket/unused-list`（L91，归属 `/ticket/*` 前缀），均未计入本章 12 条统计。
+
+### 证据状态
+
+- **实测已核**：无（本轮不直调任何接口，仅做契约组包分析；运行态校验、响应结构与边界行为均留待发布线统一实测）。
+- **契约有据**（逐项行号见本章表格出处列）：12 个 `/expenses/*` 路径；`OrderRow.total` 与 `user-extra.commission` 为分、`order-create.payCommission` 为元、`BillingRow.count`/`total` 为点数的三套单位口径；`PageQuery` / `PageResult`（`list` 键）与 `yestoday` 时间筛选拼写注记；`GiveStatus`（`null`/`undefined` vs `0`）与 `GiveType`；`SellGoodsResult` / `RechargeGood` / `RechargeOrderInfo` / `OrderStatus`（`0 \| 1 \| 2`）；以及 `BILLING_TYPES` 8 值、`source` vs `type` 双域分离与 `message` 键名（出处：`references/contracts/apps/web/src/api/expenses.ts`；`references/contracts/apps/web/src/api/topbar.ts`；`references/contracts/apps/web/src/api/hooks.ts`；`references/contracts/packages/core/src/pagination.ts`）。
+- **实测待核**：本章全部 12 个接口的服务端实际校验、错误码与返回体形态；`cdkey/redeem-code` 返回体与卡密校验；`give-status`/`give-get` 时间戳单位与重复领取报错；`sell-goods` 与 `pay/order-info` 各金额字段单位及支付二维码有效期；`pay/order-create`/`cancel`/`delete` 的优惠券与佣金抵扣／退回及状态流转约束；`orders/show-count` 实际键名；以及 `billing/show` `filter` 支持键与 `type` 点数桶全量枚举。
+
 ## 第二十八章 智能跟进计划、步骤、模板与执行明细（`/sequences/*`）
 
 本章覆盖任务单范围内的 25 个 `/sequences/*` 接口，涵盖跟进计划的列表、选项、创建、启停、复制、删除、保存与详情汇总、步骤与步骤模板编排、以及计划内联系人、邮件发送记录、活动日志与统计报告。本章 `sequence-list` 已吸收发布线 2026-12-05 实测记录（客户端收到非 JSON 空响应），其余 24 个接口未直调，所有条目均基于随包 `references/contracts/` 现行快照做契约组包分析，服务端运行态行为均标**待核**。
