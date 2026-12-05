@@ -4,7 +4,7 @@
 #   npx skills add tony-apan/laifaxin-agent -g -y
 # 用法：tools/verify-release.sh <严格三段式版本号，如 6.1.32 或 v6.1.32>
 #
-# 本脚本执行五步校验（步骤 0–4），任一不过退出码非 0，不许宣布发布完成：
+# 本脚本执行六步校验（步骤 0–5），任一不过退出码非 0，不许宣布发布完成：
 #   0) 仓内源码树 catalog 校验（tools/verify-package.py）：
 #      校验本地 laifaxin/references/api-catalog.json 存在、可按 UTF-8 解析为 JSON 对象且顶层不含 webVersion。
 #   1) 真装验证（内联实现，隔离环境实跑官方安装命令）：
@@ -54,6 +54,14 @@
 #      不能阻止直接提交或覆盖检查后的后续变化。
 #      取数源：GitHub raw (https://raw.githubusercontent.com/tony-apan/laifaxin-agent/main/laifaxin/references/api-catalog.json)。
 #      通过 curl（连接超时 15s、总超时 30s）下载后交由 tools/verify-package.py 校验。
+#   5) 通知登记校验（发布 SOP 第 4、5 步的机器闸）：
+#      先经 GitHub API 解析官方 main 的当前提交 SHA，再按该 SHA 读远端登记表
+#      docs/release-notifications.md 并做严格五列解析：表头列名与顺序须与约定一致、
+#      分隔行须紧接表头且逐格为连续短横线（两端可带对齐冒号）、表内数据行须两侧
+#      带竖线外框且恰 5 列、表外形似版本登记的行一律失败；目标版本恰 1 条，校验
+#      日期格式、通知对象（约定名或以「12 线」起首且其后非数字）、回执格式
+#      （submission <UUID>）、Release 链接与本仓对应 tag 精确一致，且回执不得跨版复用；
+#      成功输出所读登记表对应的 main 提交 SHA。正式入口不接受登记源替换，夹具仅走单元测试。
 set -u
 
 RAW_V="${1:?用法: verify-release.sh <严格三段式版本号，如 6.1.32>}"
@@ -67,7 +75,14 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO="tony-apan/laifaxin-agent"
 TAG="v${V}"
-TMP="$(mktemp -d)"
+if ! TMP="$(mktemp -d)"; then
+  echo "FAIL: 无法创建隔离临时目录（mktemp -d 失败），发布校验中止"
+  exit 1
+fi
+if [ -z "$TMP" ] || [ ! -d "$TMP" ]; then
+  echo "FAIL: 无法创建隔离临时目录（mktemp -d 失败），发布校验中止"
+  exit 1
+fi
 trap 'rm -rf "$TMP"' EXIT
 FAIL=0
 
@@ -146,7 +161,7 @@ except subprocess.TimeoutExpired:
 cli_ver = "unknown"
 for pj in glob.glob(str(npm_cache / "_npx" / "*" / "node_modules" / "skills" / "package.json")):
     try:
-        cli_ver = json.loads(Path(pj).read_text(encoding="utf-8")).get("version", "unknown")
+        cli_ver = json.loads(Path(pj).read_text(encoding="utf-8"), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c))).get("version", "unknown")
     except Exception:
         pass
 
@@ -288,8 +303,8 @@ if [ "$HTTP_CODE" = "200" ]; then
 import json, sys
 try:
     with open(sys.argv[1], encoding="utf-8") as f:
-        data = json.load(f)
-except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        data = json.load(f, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+except (OSError, UnicodeDecodeError, ValueError) as exc:
     print(f"FAIL: GitHub Release API 响应无法解析为 JSON: {exc}")
     sys.exit(1)
 if not isinstance(data, dict):
@@ -333,6 +348,598 @@ if curl -fsSL --connect-timeout 15 --max-time 30 -o "$MAIN_CAT_DIR/references/ap
 else
   echo "FAIL: 远端 main catalog 拉取失败（取数源: ${MAIN_CATALOG_URL}）"
   FAIL=1
+fi
+
+echo "== 5) 通知登记校验（按 main 提交 SHA 读远端登记表、五列解析，SOP 第 4、5 步） =="
+MAIN_SHA=""
+MAIN_SHA_JSON_FILE="$TMP/main-commit.json"
+if curl -fsSL --connect-timeout 15 --max-time 30 -H "Accept: application/vnd.github+json" -H "User-Agent: laifaxin-verify-release" "${CURL_AUTH[@]}" -o "$MAIN_SHA_JSON_FILE" "https://api.github.com/repos/${REPO}/commits/main" 2>/dev/null; then
+  MAIN_SHA="$(python3 -c 'import json,sys,re; v=json.load(open(sys.argv[1], encoding="utf-8"), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c))).get("sha",""); print(v if isinstance(v,str) and re.fullmatch(r"[0-9a-f]{40}", v) else "")' "$MAIN_SHA_JSON_FILE" 2>/dev/null || true)"
+fi
+if ! [[ "$MAIN_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "FAIL: 无法解析官方 main 提交 SHA（GitHub API /repos/${REPO}/commits/main 返回值不是完整 40 位提交号）"
+  FAIL=1
+else
+  NOTIF_URL="https://raw.githubusercontent.com/${REPO}/${MAIN_SHA}/docs/release-notifications.md"
+  NOTIF_TMP="$TMP/release-notifications.md"
+  if curl -fsSL --connect-timeout 15 --max-time 30 -o "$NOTIF_TMP" "$NOTIF_URL"; then
+    python3 - "$NOTIF_TMP" "$TAG" "$REPO" "$MAIN_SHA" <<'PYEOF_STEP5'
+import re, sys
+path, tag, repo, sha = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+ok = True
+def fail(msg):
+    global ok
+    ok = False
+    print(f"FAIL: {msg}")
+def split_cells(t):
+    if t.startswith("|"):
+        t = t[1:]
+    if t.endswith("|"):
+        t = t[:-1]
+    return [c.strip(" \t") for c in re.split(r"(?<!\\)\|", t)]
+EXPECTED_HEADER = ["版本", "日期", "通知对象", "回执", "Release 链接"]
+def _para_is_table(plines):
+    for k in range(len(plines) - 1):
+        a = plines[k].strip(" \t")
+        b = plines[k + 1].strip(" \t")
+        ca = split_cells(a) if a.startswith("|") else []
+        cb = split_cells(b) if b.startswith("|") else []
+        if ca == EXPECTED_HEADER and len(cb) == 5 and all(re.fullmatch(r":?-+:?", x) for x in cb):
+            return True
+    return False
+def _indent_cols(raw):
+    col = 0
+    for ch in raw:
+        if ch == " ":
+            col += 1
+        elif ch == "\t":
+            col += 4 - (col % 4)
+        else:
+            break
+    return col
+def _indent_at(raw, start):
+    col = start
+    for ch in raw:
+        if ch == " ":
+            col += 1
+        elif ch == "\t":
+            col += 4 - (col % 4)
+        else:
+            break
+    return col - start
+def _col_at(raw, idx, start):
+    col = start
+    for ch in raw[:idx]:
+        if ch == "\t":
+            col += 4 - (col % 4)
+        else:
+            col += 1
+    return col
+def _is_blank(raw):
+    return raw.strip(" \t") == ""
+def _scan_span_close(seg, run):
+    i = 0
+    while i < len(seg):
+        if seg[i] == "`":
+            j = i
+            while j < len(seg) and seg[j] == "`":
+                j += 1
+            if j - i == run:
+                return j, True
+            i = j
+        else:
+            i += 1
+    return len(seg), False
+def _process_para_line(raw, li, st, literal_marks, blank_block_close=False):
+    line = raw
+    res = []
+    i = 0
+    if st["ic"]:
+        idx = line.find("-->")
+        if idx == -1:
+            return ""
+        if blank_block_close:
+            st["bc"] = True
+            st["ic"] = False
+            return ""
+        res.append(" " * (idx + 3))
+        i = idx + 3
+        st["ic"] = False
+    while i < len(line):
+        if st["cr"] is not None:
+            endpos, found = _scan_span_close(line[i:], st["cr"])
+            res.append(" " * endpos)
+            i += endpos
+            if found:
+                st["cr"] = None
+                st["ss"] = None
+            else:
+                i = len(line)
+        elif line.startswith("<!--", i):
+            end = line.find("-->", i + 4)
+            if end == -1:
+                res.append(" " * (len(line) - i))
+                st["ob"] = st["cr"] is None and not "".join(res).strip() and st["ab"]
+                st["ic"] = True
+                i = len(line)
+            elif blank_block_close and not "".join(res).strip() and not line[:i].strip():
+                res.append(" " * (len(line) - i))
+                i = len(line)
+                st["bc"] = True
+            else:
+                res.append(" " * (end + 3 - i))
+                i = end + 3
+        elif line[i] == "`":
+            j = i
+            while j < len(line) and line[j] == "`":
+                j += 1
+            if (li, i) in literal_marks:
+                res.append(line[i:j])
+                i = j
+            else:
+                st["cr"] = j - i
+                st["ss"] = (li, i)
+                res.append(" " * (j - i))
+                i = j
+        else:
+            res.append(line[i])
+            i += 1
+    out_line = "".join(res)
+    if out_line.strip():
+        st["ab"] = False
+    return out_line
+def _process_paragraph(plines, in_comment, literal_marks, blank_block_close=False):
+    st = {"cr": None, "ss": None, "ic": in_comment, "ob": blank_block_close, "ab": True, "bc": False}
+    out_lines = []
+    for li, raw in enumerate(plines):
+        out_lines.append(_process_para_line(raw, li, st, literal_marks, blank_block_close))
+    return out_lines, st["ic"], st["ss"], (st["ob"] if st["ic"] else False)
+def _qsplit(t):
+    depth = 0
+    rest = t
+    col = 0
+    while True:
+        i = 0
+        c = col
+        while i < len(rest) and rest[i] == " " and i < 3:
+            i += 1
+            c += 1
+        if i < len(rest) and rest[i] == ">":
+            c += 1
+            i += 1
+            if i < len(rest) and rest[i] == " ":
+                i += 1
+                c += 1
+            elif i < len(rest) and rest[i] == "\t":
+                i += 1
+                c += 4 - (c % 4)
+            rest = rest[i:]
+            col = c
+            depth += 1
+        else:
+            break
+    return depth, rest, col
+def _qsplit_n(t, maxn, base=0):
+    depth = 0
+    rest = t
+    col = base
+    while depth < maxn:
+        i = 0
+        c = col
+        while i < len(rest) and rest[i] == " " and i < 3:
+            i += 1
+            c += 1
+        if i < len(rest) and rest[i] == ">":
+            c += 1
+            i += 1
+            if i < len(rest) and rest[i] == " ":
+                i += 1
+                c += 1
+            elif i < len(rest) and rest[i] == "\t":
+                i += 1
+                c += 4 - (c % 4)
+            rest = rest[i:]
+            col = c
+            depth += 1
+        else:
+            break
+    return depth, rest, col
+def _parse_prefix(t, base, para_active=False, top=False, in_list_ctx=False):
+    frame = t
+    fcol = base
+    conts = []
+    while True:
+        d1, r1, c1 = _qsplit_n(frame, 1, fcol)
+        if d1 == 1:
+            if conts and conts[-1][0] == "quote":
+                conts[-1] = ("quote", conts[-1][1] + 1)
+            else:
+                conts.append(("quote", 1))
+            frame, fcol = r1, c1
+            continue
+        m1 = re.match(r" {0,3}([-+*]|[0-9]{1,9}[.)])([ \t]+|$)", frame)
+        if m1 and para_active and top and not conts and not in_list_ctx and m1.group(1)[0].isdigit():
+            _num = int(re.match(r"[0-9]+", m1.group(1)).group(0))
+            if _num != 1 or frame[m1.end():].strip(" \t") == "":
+                m1 = None
+        if m1:
+            rel = _col_at(frame, m1.end(), fcol) - fcol
+            if frame[m1.end():].strip(" \t") == "":
+                rel = _col_at(frame, m1.start(2), fcol) - fcol + 1
+            conts.append(("list", rel))
+            fcol = fcol + rel
+            frame = frame[m1.end():]
+            continue
+        break
+    return conts, frame, fcol
+def _strip_containers(t, containers):
+    s = t
+    col = 0
+    for kind, val in containers:
+        if kind == "quote":
+            d, s, col = _qsplit_n(s, val, col)
+            if d < val:
+                return None
+        else:
+            ind = _indent_at(s, col)
+            if ind < val:
+                return None
+            # consume val columns of leading whitespace
+            need = val
+            i = 0
+            c = col
+            while i < len(s) and need > 0:
+                if s[i] == " ":
+                    i += 1; c += 1; need -= 1
+                elif s[i] == "\t":
+                    step = 4 - (c % 4)
+                    i += 1; c += step; need -= step
+                else:
+                    break
+            s = s[i:]
+            col = c
+    return s, col
+def _visible_lines(text):
+    out = []
+    blocked = []
+    fence = None
+    ctx_seq = None
+    html_block = None
+    html_raw = False
+    html_blank_block = False
+    BLOCK_TAGS = {"address", "article", "aside", "base", "basefont", "blockquote", "body", "caption", "center", "col", "colgroup", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hr", "html", "iframe", "legend", "li", "link", "main", "menu", "menuitem", "nav", "noframes", "ol", "optgroup", "option", "p", "param", "search", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "title", "tr", "track", "ul"}
+    in_comment = False
+    comment_block = False
+    para = []
+    def _is_block_comment(plines, ic):
+        if ic:
+            return comment_block
+        if not plines:
+            return False
+        return _indent_cols(plines[0]) <= 3 and plines[0].lstrip().startswith("<!--")
+    def flush_para(final):
+        nonlocal in_comment, para, comment_block
+        if not para:
+            return
+        marks = set()
+        while True:
+            vis, in_comment_new, span_start, kind_new = _process_paragraph(para, in_comment, marks, _is_block_comment(para, in_comment))
+            if span_start is None or not final:
+                out.extend(vis)
+                blocked.extend([False] * len(vis))
+                in_comment = in_comment_new
+                comment_block = kind_new
+                break
+            marks.add(span_start)
+        para = []
+    para_cache = {"obj": None, "n": 0, "st": None, "outs": [], "ic0": None, "bbc": False, "tbl": False}
+    def para_open():
+        if not para:
+            return False, False, []
+        if para_cache["obj"] is not para or para_cache["ic0"] != in_comment:
+            para_cache["obj"] = para
+            para_cache["n"] = 0
+            para_cache["st"] = {"cr": None, "ss": None, "ic": in_comment, "ob": False, "ab": True, "bc": False}
+            para_cache["outs"] = []
+            para_cache["ic0"] = in_comment
+            para_cache["bbc"] = _is_block_comment(para, in_comment)
+            para_cache["st"]["ob"] = para_cache["bbc"]
+            para_cache["tbl"] = False
+        st = para_cache["st"]
+        while para_cache["n"] < len(para):
+            li = para_cache["n"]
+            para_cache["outs"].append(_process_para_line(para[li], li, st, set(), para_cache["bbc"]))
+            para_cache["n"] += 1
+            if li >= 1 and not para_cache["tbl"]:
+                _a = para[li - 1].strip(" \t")
+                _b = para[li].strip(" \t")
+                _ca = split_cells(_a) if _a.startswith("|") else []
+                _cb = split_cells(_b) if _b.startswith("|") else []
+                if _ca == EXPECTED_HEADER and len(_cb) == 5 and all(re.fullmatch(r":?-+:?", x) for x in _cb):
+                    para_cache["tbl"] = True
+        return st["ss"] is not None, st["ic"], para_cache["outs"]
+    for raw in text.split("\n"):
+        line_no_indent = False
+        if html_raw:
+            if re.search(r"</(pre|script|style|textarea)>", raw, re.IGNORECASE | re.ASCII):
+                html_raw = False
+            out.append(""); blocked.append(True)
+            continue
+        if html_block is not None:
+            if html_block.lower() in raw.lower():
+                html_block = None
+            out.append(""); blocked.append(True)
+            continue
+        if html_blank_block:
+            if _is_blank(raw):
+                html_blank_block = False
+            out.append(""); blocked.append(True)
+            continue
+        if fence is not None:
+            ch, n, fconts = fence
+            res = _strip_containers(raw, fconts)
+            if res is None:
+                _blankish = False
+                for _k in range(len(fconts), -1, -1):
+                    _r = _strip_containers(raw, fconts[:_k])
+                    if _r is not None and _is_blank(_r[0]) and not any(k2 == "quote" for k2, v in fconts[_k:]):
+                        _blankish = True
+                        break
+                if _blankish:
+                    out.append(""); blocked.append(True)
+                    continue
+                fence = None
+            else:
+                rest2, col2 = res
+                if _is_blank(rest2):
+                    out.append(""); blocked.append(True)
+                    continue
+                stripped = rest2.strip(" \t")
+                if _indent_at(rest2, col2) <= 3 and stripped and set(stripped) == {ch} and len(stripped) >= n:
+                    fence = None
+                out.append(""); blocked.append(True)
+                continue
+        if in_comment:
+            idx = raw.find("-->")
+            if idx == -1:
+                out.append(""); blocked.append(True)
+                continue
+            in_comment = False
+            if comment_block:
+                comment_block = False
+                out.append(""); blocked.append(True)
+                continue
+            comment_block = False
+            raw = " " * (idx + 3) + raw[idx + 3:]
+            line_no_indent = True
+            if raw.strip() == "":
+                out.append(""); blocked.append(True)
+                continue
+        code_open, comment_open, _para_vis = para_open()
+        if _is_blank(raw):
+            flush_para(True)
+            out.append(""); blocked.append(True)
+            continue
+        if para and not comment_open and not code_open:
+            if all(_is_blank(v) for v in _para_vis):
+                flush_para(True)
+        if not comment_open:
+            stripped = raw.strip(" \t")
+            cols = _indent_cols(raw)
+            if cols <= 3 and stripped.startswith("<!--"):
+                flush_para(True)
+                para.append(raw)
+                continue
+            _m = re.match(r"<(pre|script|style|textarea)([ \t]|>|$)", stripped, re.IGNORECASE | re.ASCII)
+            if cols <= 3 and _m:
+                flush_para(True)
+                if not re.search(r"</(pre|script|style|textarea)>", stripped, re.IGNORECASE | re.ASCII):
+                    html_raw = True
+                out.append(""); blocked.append(True)
+                continue
+            _term = None
+            if cols <= 3 and stripped.startswith("<?"):
+                _term = "?>"
+            elif cols <= 3 and stripped.startswith("<![CDATA["):
+                _term = "]]>"
+            elif cols <= 3 and re.match(r"<![A-Z]", stripped):
+                _term = ">"
+            if _term is not None:
+                flush_para(True)
+                if _term not in stripped:
+                    html_block = _term
+                out.append(""); blocked.append(True)
+                continue
+            _tline = raw.strip(" \t")
+            if not para and cols <= 3 and (re.fullmatch(r"</[a-zA-Z][a-zA-Z0-9-]*[ \t]*>", _tline) or re.fullmatch(r"<[a-zA-Z][a-zA-Z0-9-]*(?:[ \t]+[a-zA-Z_:][a-zA-Z0-9_.:-]*(?:[ \t]*=[ \t]*(?:\"[^\"]*\"|'[^']*'|[^ \t\"'=<>`]+))?)*[ \t]*/?>", _tline)):
+                html_blank_block = True
+                out.append(""); blocked.append(True)
+                continue
+            _m6 = re.match(r"</?([a-zA-Z][a-zA-Z0-9-]*)([ \t]|>|/>|$)", raw.strip(" \t"))
+            if cols <= 3 and _m6 and _m6.group(1).lower() in BLOCK_TAGS:
+                flush_para(True)
+                html_blank_block = True
+                out.append(""); blocked.append(True)
+                continue
+            if cols <= 3 and re.fullmatch(r"([*\-_])(\s*\1){2,}\s*", stripped):
+                flush_para(True)
+                out.append(raw); blocked.append(False)
+                continue
+            if para and cols <= 3 and re.fullmatch(r"(=+|-+)[ \t]*", stripped) and not para_cache["tbl"]:
+                flush_para(True)
+                out.append(""); blocked.append(True)
+                continue
+            if cols <= 3 and re.match(r"#{1,6}(\s|$)", stripped):
+                flush_para(True)
+                para.append(raw)
+                flush_para(True)
+                continue
+            _conts, _frame, _fcol = _parse_prefix(raw, 0, bool(para), True, ctx_seq is not None and any(k == "list" for k, v in ctx_seq))
+            _has_list = any(k == "list" for k, v in _conts)
+            _seeded = False
+            _seed_res = None
+            if _has_list:
+                ctx_seq = list(_conts)
+            elif ctx_seq is not None and not _is_blank(raw):
+                for _k in range(len(ctx_seq), 0, -1):
+                    _seed_res = _strip_containers(raw, ctx_seq[:_k])
+                    if _seed_res is not None:
+                        _seeded = True
+                        ctx_seq = ctx_seq[:_k]
+                        break
+                if not _seeded:
+                    ctx_seq = None
+            if _seeded:
+                _extra, _eframe, _efcol = _parse_prefix(_seed_res[0], _seed_res[1], bool(para))
+                _conts = list(ctx_seq) + _extra
+                if any(k == "list" for k, v in _extra):
+                    ctx_seq = list(_conts)
+                _fstripped = _eframe.strip(" \t")
+                if any(k == "list" for k, v in _extra):
+                    _effcols = 0
+                else:
+                    _effcols = _indent_at(_eframe, _efcol)
+            else:
+                _fstripped = _frame.strip(" \t")
+                if _has_list:
+                    _effcols = 0
+                else:
+                    _effcols = _indent_at(_frame, _fcol)
+            if _effcols <= 3 and (_fstripped.startswith("```") or _fstripped.startswith("~~~")):
+                ch = _fstripped[0]
+                n = len(_fstripped) - len(_fstripped.lstrip(ch))
+                info = _fstripped[n:]
+                if ch == "~" or "`" not in info:
+                    flush_para(True)
+                    fence = (ch, n, _conts)
+                    out.append(""); blocked.append(True)
+                    continue
+            if cols >= 4 and not para and not line_no_indent:
+                out.append(""); blocked.append(True)
+                continue
+        para.append(raw)
+    flush_para(True)
+    return out, blocked
+_text = open(path, encoding="utf-8").read()
+raw_lines, blocked_lines = _visible_lines(_text)
+orig_lines = _text.split("\n")
+header_i = None
+for i, raw in enumerate(raw_lines):
+    t = raw.strip(" \t")
+    if t.startswith("|") and t.endswith("|"):
+        cells = split_cells(t)
+        if len(cells) == 5 and len(set(cells) & set(EXPECTED_HEADER)) >= 3:
+            header_i = i
+            ot = orig_lines[i].strip(" \t")
+            ocells = split_cells(ot) if ot.startswith("|") and ot.endswith("|") else []
+            if ocells != EXPECTED_HEADER:
+                fail(f"登记表第 {i + 1} 行表头不符约定（须依次为 {'/'.join(EXPECTED_HEADER)}）")
+            break
+def scan_outside(k, raw):
+    t = raw.strip(" \t")
+    if not re.search(r"(?<!\\)\|", t):
+        return
+    parts = [c.strip(" \t") for c in re.split(r"(?<!\\)\|", t.strip("|"))]
+    first = parts[0] if parts else ""
+    has_date = any(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", c) for c in parts)
+    has_receipt = any(re.fullmatch(r"submission ([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})", c) for c in parts)
+    has_link = any(re.fullmatch(r"https://github\.com/" + re.escape(repo) + r"/releases/tag/v[0-9]+\.[0-9]+\.[0-9]+", c) for c in parts)
+    looks = len(parts) >= 3 and (
+        (re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", first) and (has_date or has_receipt or has_link))
+        or (has_date and has_receipt)
+        or has_link)
+    if looks:
+        fail(f"登记表第 {k + 1} 行在表外形似版本登记行（表外只许普通文字，登记行须在表内）")
+if header_i is not None:
+    for k in range(0, header_i):
+        scan_outside(k, raw_lines[k])
+rows = []
+region_end = None
+if header_i is None:
+    fail("登记表缺少五列表头行（版本/日期/通知对象/回执/Release 链接）")
+else:
+    j = header_i + 1
+    if j >= len(raw_lines):
+        fail("登记表表头下缺少五列分隔行")
+    else:
+        t = orig_lines[j].strip(" \t")
+        cells = split_cells(t) if t.startswith("|") else []
+        if not (len(cells) == 5 and all(re.fullmatch(r":?-+:?", c) for c in cells)):
+            fail(f"登记表第 {j + 1} 行分隔行不符约定（须紧接表头、逐格为连续短横线、仅两端可带对齐冒号）")
+        else:
+            j += 1
+            while j < len(raw_lines):
+                t = raw_lines[j].strip(" \t")
+                _oline = orig_lines[j].strip(" \t")
+                if raw_lines[j].strip(" \t") == "" and (blocked_lines[j] or _oline == "" or _oline.startswith("<!--") or _oline.startswith("-->")):
+                    break
+                _oh = orig_lines[j].lstrip(" \t")
+                if _indent_cols(orig_lines[j]) <= 3 and re.match(r"#{1,6}([ \t]|$)", _oh):
+                    break
+                if re.fullmatch(r"([*\-_])([ \t]*\1){2,}[ \t]*", orig_lines[j].strip(" \t")):
+                    break
+                _tl = orig_lines[j].lstrip(" \t")
+                if _tl.startswith(">") or re.match(r"([-*+]|[0-9]{1,9}[.)])[ \t]", _tl):
+                    break
+                t = orig_lines[j].strip(" \t")
+                if not (t.startswith("|") and t.endswith("|")):
+                    fail(f"登记表第 {j + 1} 行残缺（数据行须两侧带竖线外框）")
+                    j += 1
+                    continue
+                cells = split_cells(t)
+                if len(cells) != 5:
+                    fail(f"登记表第 {j + 1} 行列数异常（应 5 列，实际 {len(cells)} 列），整表结构校验失败")
+                    j += 1
+                    continue
+                rows.append(cells)
+                j += 1
+            region_end = j
+    if region_end is not None:
+        for k in range(region_end, len(raw_lines)):
+            scan_outside(k, raw_lines[k])
+if ok:
+    seen_uuid = {}
+    seen_ver = {}
+    for r in rows:
+        ver, date, target, receipt, link = r
+        if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", ver):
+            fail(f"登记行版本格式不符（须为 v<三段数字>）: {ver!r}")
+            continue
+        if ver in seen_ver:
+            fail(f"版本 {ver} 在登记表中重复登记（每版本只许 1 条）")
+        else:
+            seen_ver[ver] = True
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", date):
+            fail(f"版本 {ver} 登记日期格式不符: {date!r}")
+        if not (target == "12 线技能两仓专线" or re.fullmatch(r"12 线(?!\d).*", target)):
+            fail(f"版本 {ver} 通知对象不符约定（须为约定对象名或以独立线号 12 线起首）: {target!r}")
+        m = re.fullmatch(r"submission ([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})", receipt)
+        if not m:
+            fail(f"版本 {ver} 回执格式不符（须为 submission <UUID>）: {receipt!r}")
+        else:
+            sid = m.group(1).lower()
+            if sid in seen_uuid:
+                fail(f"回执 {m.group(1)} 被多个版本复用: {seen_uuid[sid]} 与 {ver}")
+            else:
+                seen_uuid[sid] = ver
+        expected = f"https://github.com/{repo}/releases/tag/{ver}"
+        if link != expected:
+            fail(f"版本 {ver} Release 链接不符（期望 {expected}，实际 {link}）")
+if ok:
+    mine = [r for r in rows if r[0] == tag]
+    if len(mine) != 1:
+        fail(f"通知登记中版本 {tag} 的记录应恰为 1 条，实际 {len(mine)} 条")
+if ok:
+    print(f"OK: {tag} 通知登记校验通过（登记表取自 main 提交 {sha}：表头列名与分隔行合规、表内数据行五列结构齐备、全表逐行字段校验通过、版本与回执全表唯一、目标版本恰 1 条）")
+sys.exit(0 if ok else 1)
+PYEOF_STEP5
+    if [ $? -ne 0 ]; then
+      FAIL=1
+    fi
+  else
+    echo "FAIL: 按 main 提交 ${MAIN_SHA} 拉取通知登记表失败（取数源: ${NOTIF_URL}）"
+    FAIL=1
+  fi
 fi
 
 if [ "$FAIL" = 0 ]; then
