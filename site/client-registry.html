@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单文件客户端登记 — 来发信</title>
+<meta name="description" content="来发信官方 Agent 包单文件客户端的官方登记页：官方仓库、文件路径、登记版本与该文件的 SHA-256 校验值、字节数。">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/logo.png">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; color:#14273a; background:#f7fafd; line-height:1.7; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1020px; margin:0 auto; padding:0 28px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; padding:22px 0 20px; border-bottom:1px solid #dfe9f2; }
+  .brand { display:flex; align-items:center; gap:11px; font-size:19px; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
+  .brand img { width:30px; height:30px; display:block; }
+  .brand small { font-weight:400; color:#7d9dbd; font-size:13px; letter-spacing:.14em; }
+  .brand .sep { color:#c3dff5; font-weight:300; }
+  .brand .svc { font-size:14px; font-weight:500; color:#4a5a6a; letter-spacing:.08em; }
+  .nav { display:flex; gap:30px; }
+  .nav a { color:#4a5a6a; text-decoration:none; font-size:14px; white-space:nowrap; }
+  .nav a:hover { color:#1b6de0; }
+  .hero { padding:54px 0 46px; border-bottom:1px solid #dfe9f2; }
+  .eyebrow { font-size:13px; letter-spacing:.32em; color:#7d9dbd; margin-bottom:20px; }
+  h1 { font-size:38px; line-height:1.25; font-weight:700; letter-spacing:-.01em; }
+  .hero .sub { font-size:16.5px; color:#4a5a6a; max-width:680px; margin-top:16px; line-height:1.7; }
+  section { padding:52px 0; border-bottom:1px solid #dfe9f2; }
+  .sec-title { font-size:13px; letter-spacing:.32em; color:#7d9dbd; margin-bottom:32px; }
+  table.reg { width:100%; border-collapse:collapse; background:#fff; border:1px solid #dfe9f2; }
+  table.reg th, table.reg td { text-align:left; padding:14px 18px; border-top:1px solid #e6eff7; font-size:15px; vertical-align:top; }
+  table.reg tr:first-child th, table.reg tr:first-child td { border-top:none; }
+  table.reg th { width:170px; font-weight:600; color:#33475c; white-space:nowrap; }
+  table.reg td code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:14px; overflow-wrap:anywhere; }
+  .note { font-size:14.5px; color:#5c6f82; max-width:760px; }
+  .note + .note { margin-top:12px; }
+  footer { padding:34px 0 44px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#93a9bd; }
+  footer a { color:#7d9dbd; text-decoration:none; }
+  footer a:hover { color:#1b6de0; }
+  @media (max-width:760px) {
+    h1 { font-size:30px; }
+    .topbar { flex-wrap:wrap; row-gap:12px; }
+    .nav { width:100%; gap:26px; }
+    .brand .svc, .brand .sep { display:none; }
+    table.reg th { width:110px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><img src="/assets/logo.png" alt="来发信标志">来发信<small>LAIFAXIN</small><span class="sep">|</span><span class="svc">开放服务</span></div>
+    <div class="nav">
+      <a href="/features.html">功能</a>
+      <a href="/versions.html">版本</a>
+      <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a>
+      <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a>
+      <a href="/index.html#contact">联系我们</a>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="eyebrow">客 户 端 登 记</div>
+    <h1>单文件客户端登记</h1>
+    <p class="sub">来发信官方 Agent 技能的核心是一个单文件 Python 客户端。本页是该文件的官方登记面：官方仓库、文件路径、登记版本，以及该版本中该文件的 SHA-256 校验值与字节数，五项值集中登记在下方表格中，供任何人或 AI 助手核对所取得文件的来源与完整性。</p>
+  </div>
+
+  <section>
+    <div class="sec-title">登 记 值</div>
+    <table class="reg">
+      <tr><th>官方仓库</th><td><code id="reg-repo">tony-apan/laifaxin-agent</code></td></tr>
+      <tr><th>单文件路径</th><td><code id="reg-file">laifaxin/scripts/laifaxin.py</code></td></tr>
+      <tr><th>登记版本</th><td><code id="reg-version">v6.1.48</code></td></tr>
+      <tr><th>SHA-256</th><td><code id="reg-sha256">f38b0a52304c06517cc5914fba5512867f81280b4840994d8feee7b7b6483be0</code></td></tr>
+      <tr><th>字节数</th><td><code id="reg-bytes">55774</code></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <div class="sec-title">核 对 与 边 界</div>
+    <p class="note">本登记在官方仓库内另有一面：仓库 docs/client-registry.md 中的登记块。两面所载五项值逐字一致，由发布流程在每版发布时按当版文件实算同步更新，并由发布收尾校验机器核验；两面不一致或与实算不符时，该版发布校验不通过。</p>
+    <p class="note">本页记录指定发布版本中该单文件的官方仓库路径、SHA-256 和字节数。该记录本身不证明本机安装了该版本。核对本机文件时，应将其与该发布版本对应的仓库提交中的文件比较，或将本机文件的实算 SHA-256 和字节数与该版本登记值核对，并另行确认登记记录及仓库来源。</p>
+  </section>
+
+  <footer>
+    <span>来发信 Laifaxin · 开放服务</span>
+    <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; <a href="/client-registry.html">客户端登记</a> &nbsp;·&nbsp; Skill v6.1.48 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
+  </footer>
+</div>
+</body>
+</html>

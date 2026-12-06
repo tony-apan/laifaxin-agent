@@ -9,7 +9,7 @@
 ## 本仓特有内容
 
 - 发布流程真源：`docs/release-sop.md`（发布六步），本文件不另立流程。
-- 收尾闸脚本：`tools/verify-release.sh <版本号>`——六步校验：仓内 catalog 校验、隔离环境实跑官方安装命令的真装验证（与仓内 `laifaxin/` 源码树逐字节比对）、本地公布面扫描、GitHub Release 存在性校验、远端 main catalog 巡检、通知登记校验。闸不过，不许宣布发布完成。
+- 收尾闸脚本：`tools/verify-release.sh <版本号>`——七步校验：仓内 catalog 校验、隔离环境实跑官方安装命令的真装验证（与仓内 `laifaxin/` 源码树逐字节比对）、本地公布面扫描、GitHub Release 存在性校验、远端 main catalog 巡检、通知登记校验、登记面校验（按 Release tag 指向的提交核验单文件客户端登记两面与实算一致）。闸不过，不许宣布发布完成。
 - 现行分发：官方 GitHub 公开仓库直拉，唯一官方安装命令为 `npx skills add tony-apan/laifaxin-agent -g -y`；真装验证即该脚本第 1 步的内联实现（隔离 HOME/XDG 实跑该命令）。
 
 ## 已下线（历史记录，勿按此执行）

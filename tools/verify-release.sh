@@ -4,7 +4,7 @@
 #   npx skills add tony-apan/laifaxin-agent -g -y
 # 用法：tools/verify-release.sh <严格三段式版本号，如 6.1.32 或 v6.1.32>
 #
-# 本脚本执行六步校验（步骤 0–5），任一不过退出码非 0，不许宣布发布完成：
+# 本脚本执行七步校验（步骤 0–6），任一不过退出码非 0，不许宣布发布完成：
 #   0) 仓内源码树 catalog 校验（tools/verify-package.py）：
 #      校验本地 laifaxin/references/api-catalog.json 存在、可按 UTF-8 解析为 JSON 对象且顶层不含 webVersion。
 #   1) 真装验证（内联实现，隔离环境实跑官方安装命令）：
@@ -62,6 +62,18 @@
 #      日期格式、通知对象（约定名或以「12 线」起首且其后非数字）、回执格式
 #      （submission <UUID>）、Release 链接与本仓对应 tag 精确一致，且回执不得跨版复用；
 #      成功输出所读登记表对应的 main 提交 SHA。正式入口不接受登记源替换，夹具仅走单元测试。
+#   6) 登记面校验（发布 SOP 登记保鲜口径的机器闸）：
+#      「本版发布提交」＝ GitHub Release 的 tag 所指向的提交（发版序为内容提交→公布面提交→建 Release，
+#      tag 在登记两面随内容落 main 之后创建）。本步不读本地工作树：经 GitHub API 解析 tag ref 得提交 SHA
+#      （annotated tag 先解引用到提交），再按该 SHA 经 raw 下载三件文件——客户端
+#      laifaxin/scripts/laifaxin.py、仓内登记文件 docs/client-registry.md、接入站登记页
+#      site/client-registry.html——逐一断言：登记文件中含 key 行的代码块恰一组、块内五个 key
+#      各恰出现一次且块外无 key 行、值无首尾空白，登记页五个指定 id 各恰出现一次且由 code 元素
+#      以规范形承载，页脚 footer 元素恰一个且 Skill 版本槽位只在其中恰出现一次；五项值两面逐字一致；version 恰等于目标 tag；sha256 为
+#      64 位小写十六进制且恰等于该提交中客户端文件的实算 SHA-256；bytes 为无前导零的规范十进制
+#      且恰等于该文件实算字节数；repo、file 恰等于约定常量；登记页页脚 Skill 版本槽位恰出现
+#      一次且等于目标版本；两面均不得命中规则 2A 的两条已下线路径正则。tag 不存在、SHA 解析
+#      失败、任一文件拉取失败或解析失败，一律 FAIL。
 set -u
 
 RAW_V="${1:?用法: verify-release.sh <严格三段式版本号，如 6.1.32>}"
@@ -938,6 +950,286 @@ PYEOF_STEP5
     fi
   else
     echo "FAIL: 按 main 提交 ${MAIN_SHA} 拉取通知登记表失败（取数源: ${NOTIF_URL}）"
+    FAIL=1
+  fi
+fi
+
+echo "== 6) 登记面校验（按 Release tag 指向的提交读回登记两面与客户端，SOP 登记保鲜口径） =="
+TAG_SHA=""
+TAG_REF_JSON="$TMP/tag-ref.json"
+if curl -fsSL --connect-timeout 15 --max-time 30 -H "Accept: application/vnd.github+json" -H "User-Agent: laifaxin-verify-release" "${CURL_AUTH[@]}" -o "$TAG_REF_JSON" "https://api.github.com/repos/${REPO}/git/ref/tags/${TAG}" 2>/dev/null; then
+  TAG_OBJ_TYPE="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); o=d.get("object",{}); print(o.get("type","") if isinstance(o,dict) else "")' "$TAG_REF_JSON" 2>/dev/null || true)"
+  TAG_OBJ_SHA="$(python3 -c 'import json,sys,re; d=json.load(open(sys.argv[1], encoding="utf-8")); o=d.get("object",{}); v=o.get("sha","") if isinstance(o,dict) else ""; print(v if isinstance(v,str) and re.fullmatch(r"[0-9a-f]{40}", v) else "")' "$TAG_REF_JSON" 2>/dev/null || true)"
+  if [ "$TAG_OBJ_TYPE" = "commit" ]; then
+    TAG_SHA="$TAG_OBJ_SHA"
+  elif [ "$TAG_OBJ_TYPE" = "tag" ] && [ -n "$TAG_OBJ_SHA" ]; then
+    TAG_DEREF_JSON="$TMP/tag-deref.json"
+    if curl -fsSL --connect-timeout 15 --max-time 30 -H "Accept: application/vnd.github+json" -H "User-Agent: laifaxin-verify-release" "${CURL_AUTH[@]}" -o "$TAG_DEREF_JSON" "https://api.github.com/repos/${REPO}/git/tags/${TAG_OBJ_SHA}" 2>/dev/null; then
+      TAG_DEREF_TYPE="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); o=d.get("object",{}); print(o.get("type","") if isinstance(o,dict) else "")' "$TAG_DEREF_JSON" 2>/dev/null || true)"
+      if [ "$TAG_DEREF_TYPE" = "commit" ]; then
+        TAG_SHA="$(python3 -c 'import json,sys,re; d=json.load(open(sys.argv[1], encoding="utf-8")); o=d.get("object",{}); v=o.get("sha","") if isinstance(o,dict) else ""; print(v if isinstance(v,str) and re.fullmatch(r"[0-9a-f]{40}", v) else "")' "$TAG_DEREF_JSON" 2>/dev/null || true)"
+      fi
+    fi
+  fi
+fi
+if ! [[ "$TAG_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "FAIL: 无法解析 Release tag ${TAG} 指向的提交 SHA（tag 不存在或 ref 解析失败）"
+  FAIL=1
+else
+  REG_DIR="$TMP/registry"
+  mkdir -p "$REG_DIR"
+  REG_DL_OK=1
+  if ! curl -fsSL --connect-timeout 15 --max-time 30 -o "$REG_DIR/laifaxin.py" "https://raw.githubusercontent.com/${REPO}/${TAG_SHA}/laifaxin/scripts/laifaxin.py"; then
+    echo "FAIL: 按发布提交 ${TAG_SHA} 拉取 laifaxin/scripts/laifaxin.py 失败"
+    REG_DL_OK=0
+  fi
+  if ! curl -fsSL --connect-timeout 15 --max-time 30 -o "$REG_DIR/client-registry.md" "https://raw.githubusercontent.com/${REPO}/${TAG_SHA}/docs/client-registry.md"; then
+    echo "FAIL: 按发布提交 ${TAG_SHA} 拉取 docs/client-registry.md 失败"
+    REG_DL_OK=0
+  fi
+  if ! curl -fsSL --connect-timeout 15 --max-time 30 -o "$REG_DIR/client-registry.html" "https://raw.githubusercontent.com/${REPO}/${TAG_SHA}/site/client-registry.html"; then
+    echo "FAIL: 按发布提交 ${TAG_SHA} 拉取 site/client-registry.html 失败"
+    REG_DL_OK=0
+  fi
+  if [ "$REG_DL_OK" = 1 ]; then
+    if python3 - "$REG_DIR/laifaxin.py" "$REG_DIR/client-registry.md" "$REG_DIR/client-registry.html" "$TAG" "$TAG_SHA" <<'PYEOF_STEP6'
+import hashlib, re, sys
+client_path, md_path, html_path, tag, tag_sha = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+ok = True
+def fail(msg):
+    global ok
+    ok = False
+    print(f"FAIL: {msg}")
+EXPECTED_REPO = "tony-apan/laifaxin-agent"
+EXPECTED_FILE = "laifaxin/scripts/laifaxin.py"
+KEYS = ("repo", "file", "version", "sha256", "bytes")
+IDS = {"repo": "reg-repo", "file": "reg-file", "version": "reg-version", "sha256": "reg-sha256", "bytes": "reg-bytes"}
+RETIRED_ZIP_RE = re.compile(r"releases/[^\s\"'<>)]*\.zip(?:\.sha256)?", re.IGNORECASE)
+RETIRED_WK_RE = re.compile(r"\.well-known/", re.IGNORECASE)
+try:
+    with open(client_path, "rb") as f:
+        client_bytes = f.read()
+except OSError as exc:
+    fail(f"发布提交中客户端文件读取失败: {exc}")
+    client_bytes = b""
+try:
+    with open(md_path, encoding="utf-8") as f:
+        md_text = f.read()
+except (OSError, UnicodeDecodeError) as exc:
+    fail(f"登记文件读取失败: {exc}")
+    md_text = ""
+try:
+    with open(html_path, encoding="utf-8") as f:
+        html_text = f.read()
+except (OSError, UnicodeDecodeError) as exc:
+    fail(f"登记页读取失败: {exc}")
+    html_text = ""
+for label, text in (("登记文件", md_text), ("登记页", html_text)):
+    if RETIRED_ZIP_RE.search(text):
+        fail(f"{label}含已下线 zip 链接字样（规则 2A）")
+    if RETIRED_WK_RE.search(text):
+        fail(f"{label}含已删 .well-known 路径字样（规则 2A）")
+KEY_LINE = re.compile(r"^(repo|file|version|sha256|bytes): (.*)$")
+def _core(s):
+    return s[:-1] if s.endswith("\r") else s
+def _is_fence(s):
+    _s = s.lstrip(" ")
+    return len(s) - len(_s) <= 3 and _s.startswith("```")
+def _visible_lines(lines):
+    visible = []
+    in_fence = False
+    in_comment = False
+    for core in lines:
+        if in_fence:
+            visible.append(core)
+            if _is_fence(core):
+                in_fence = False
+            continue
+        if not in_comment and _is_fence(core):
+            visible.append(core)
+            in_fence = True
+            continue
+        out = []
+        i = 0
+        while i < len(core):
+            if in_comment:
+                j = core.find("-->", i)
+                if j < 0:
+                    i = len(core)
+                else:
+                    in_comment = False
+                    i = j + 3
+            else:
+                j = core.find("<!--", i)
+                if j < 0:
+                    out.append(core[i:])
+                    i = len(core)
+                else:
+                    out.append(core[i:j])
+                    in_comment = True
+                    i = j + 4
+        vis = "".join(out)
+        if _is_fence(vis):
+            vis = "    " + vis
+        visible.append(vis)
+    return visible
+md_lines = _visible_lines([_core(_l) for _l in md_text.split("\n")])
+_blocks = []
+_in_fence = False
+_fstart = 0
+for _i, _line in enumerate(md_lines):
+    if _is_fence(_line):
+        if _in_fence:
+            _blocks.append((_fstart, _i - 1))
+            _in_fence = False
+        else:
+            _in_fence = True
+            _fstart = _i + 1
+if _in_fence:
+    fail("登记文件存在未闭合的代码围栏")
+_reg_blocks = [(a, b) for (a, b) in _blocks if any(KEY_LINE.match(md_lines[j]) for j in range(a, b + 1))]
+if len(_reg_blocks) != 1:
+    fail(f"登记文件含 key 行的代码块有 {len(_reg_blocks)} 个（须恰 1 个）")
+md_vals = {}
+if len(_reg_blocks) == 1:
+    _a, _b = _reg_blocks[0]
+    for _i, _line in enumerate(md_lines):
+        _m = KEY_LINE.match(_line)
+        if _m and not (_a <= _i <= _b):
+            fail(f"登记文件第 {_i + 1} 行 key 行出现在登记块之外")
+    for _i in range(_a, _b + 1):
+        _m = KEY_LINE.match(md_lines[_i])
+        if _m:
+            _k, _v = _m.group(1), _m.group(2)
+            if _v != _v.strip():
+                fail(f"登记文件 key {_k} 的值带首尾空白（须规范形）")
+            if _k in md_vals:
+                fail(f"登记文件 key {_k} 在登记块内重复出现")
+            md_vals[_k] = _v
+    for k in KEYS:
+        if k not in md_vals:
+            fail(f"登记文件登记块缺少 key: {k}")
+from html.parser import HTMLParser
+class _RegHTMLParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.id_counts = {}
+        self.id_values = {}
+        self.multi_id = []
+        self.footer_count = 0
+        self.footer_text = []
+        self.doc_text = []
+        self._elems = []
+    def _check_multi_id(self, attrs):
+        _id_attrs = [_v for _n, _v in attrs if _n == "id"]
+        if len(_id_attrs) > 1:
+            for _v in _id_attrs:
+                if _v in IDS.values():
+                    self.multi_id.append(_v)
+    def handle_starttag(self, tag, attrs):
+        self._check_multi_id(attrs)
+        if tag == "footer":
+            self.footer_count += 1
+        _eids = []
+        for _name, _val in attrs:
+            if _name == "id" and _val in IDS.values():
+                self.id_counts[_val] = self.id_counts.get(_val, 0) + 1
+                _eids.append(_val)
+        self._elems.append([tag, _eids[0] if _eids else None, []])
+    def handle_startendtag(self, tag, attrs):
+        self._check_multi_id(attrs)
+        if tag == "footer":
+            self.footer_count += 1
+        for _name, _val in attrs:
+            if _name == "id" and _val in IDS.values():
+                self.id_counts[_val] = self.id_counts.get(_val, 0) + 1
+                self.id_values.setdefault(_val, []).append((tag, ""))
+    def handle_endtag(self, tag):
+        for _i in range(len(self._elems) - 1, -1, -1):
+            if self._elems[_i][0] == tag:
+                _popped = self._elems[_i:]
+                del self._elems[_i:]
+                for _fr in _popped:
+                    if _fr[1] is not None:
+                        self.id_values.setdefault(_fr[1], []).append((_fr[0], "".join(_fr[2])))
+                break
+    def handle_data(self, data):
+        if any(_fr[0] in ("script", "style", "template") for _fr in self._elems):
+            return
+        self.doc_text.append(data)
+        if any(_fr[0] == "footer" for _fr in self._elems):
+            self.footer_text.append(data)
+        for _fr in self._elems:
+            if _fr[1] is not None:
+                _fr[2].append(data)
+_parser = _RegHTMLParser()
+try:
+    _parser.feed(html_text)
+    _parser.close()
+except Exception as exc:
+    fail(f"登记页 HTML 解析失败: {exc}")
+if _parser.multi_id:
+    fail(f"登记页元素带多个 id 属性且含登记 id: {_parser.multi_id}（浏览器只认第一个 id）")
+html_vals = {}
+for k, eid in IDS.items():
+    if _parser.id_counts.get(eid, 0) != 1:
+        fail(f"登记页 id={eid} 出现 {_parser.id_counts.get(eid, 0)} 次（须恰 1 次）")
+        continue
+    _hits = _parser.id_values.get(eid, [])
+    if len(_hits) != 1:
+        fail(f"登记页 id={eid} 的元素未正常闭合或无文本")
+        continue
+    _tag_found, _val = _hits[0]
+    if _tag_found != "code":
+        fail(f"登记页 id={eid} 由 {_tag_found} 元素承载（须为 code 元素）")
+        continue
+    if _val != _val.strip():
+        fail(f"登记页 id={eid} 的值带首尾空白（须规范形）")
+        continue
+    html_vals[k] = _val
+if len(md_vals) == len(KEYS) and len(html_vals) == len(KEYS):
+    for k in KEYS:
+        if md_vals[k] != html_vals[k]:
+            fail(f"登记两面 {k} 不一致（登记文件 {md_vals[k]!r} vs 登记页 {html_vals[k]!r}）")
+    if md_vals["repo"] != EXPECTED_REPO:
+        fail(f"登记 repo 不符约定常量（期望 {EXPECTED_REPO}，实际 {md_vals['repo']!r}）")
+    if md_vals["file"] != EXPECTED_FILE:
+        fail(f"登记 file 不符约定常量（期望 {EXPECTED_FILE}，实际 {md_vals['file']!r}）")
+    if md_vals["version"] != tag:
+        fail(f"登记版本不符（期望 {tag}，实际 {md_vals['version']!r}）")
+    if not re.fullmatch(r"[0-9a-f]{64}", md_vals["sha256"]):
+        fail(f"登记 sha256 不是 64 位小写十六进制: {md_vals['sha256']!r}")
+    else:
+        actual_sha = hashlib.sha256(client_bytes).hexdigest()
+        if md_vals["sha256"] != actual_sha:
+            fail(f"登记 sha256 与发布提交中客户端实算不符（登记 {md_vals['sha256']}，实算 {actual_sha}）")
+    if not re.fullmatch(r"(0|[1-9][0-9]*)", md_vals["bytes"]):
+        fail(f"登记 bytes 不是无前导零的规范十进制: {md_vals['bytes']!r}")
+    elif int(md_vals["bytes"]) != len(client_bytes):
+        fail(f"登记 bytes 与发布提交中客户端实算不符（登记 {md_vals['bytes']}，实算 {len(client_bytes)}）")
+SLOT_RE = re.compile(r"Skill v([0-9]+\.[0-9]+\.[0-9]+)(?![0-9.])")
+if _parser.footer_count != 1:
+    fail(f"登记页 footer 元素有 {_parser.footer_count} 个（须恰 1 个）")
+else:
+    _footer_text = "".join(_parser.footer_text)
+    _slots = SLOT_RE.findall(_footer_text)
+    if len(_slots) != 1:
+        fail(f"登记页 footer 内 Skill 版本槽位出现 {len(_slots)} 处（须恰 1 处）")
+    elif f"v{_slots[0]}" != tag:
+        fail(f"登记页页脚版本槽位 v{_slots[0]} 与目标 {tag} 不符")
+    _doc_slots = SLOT_RE.findall("".join(_parser.doc_text))
+    if len(_doc_slots) != len(_slots):
+        fail("登记页 footer 之外出现 Skill 版本字样")
+if ok:
+    print(f"OK: 登记面校验通过（发布提交 {tag_sha}：登记两面五项逐字一致、version={tag}、sha256 与 bytes 与该提交中客户端实算一致、常量与页脚槽位无误、两面无已下线路径字样）")
+sys.exit(0 if ok else 1)
+PYEOF_STEP6
+    then
+      :
+    else
+      FAIL=1
+    fi
+  else
     FAIL=1
   fi
 fi

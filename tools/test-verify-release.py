@@ -3,6 +3,7 @@
 # 注：本文件测试夹具中的整仓/模块版本号（如 1.6.13/1.6.11 与 1.6.12/1.6.10）为合成示例号对，仅用于跨面一致性与变异检出测试，不代表现行版本、无需随 12 线发版滚动。
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -1049,6 +1050,536 @@ class TestVerifyReleaseScriptHardening(unittest.TestCase):
                     self.assertTrue(any("目录遍历出错" in e for e in errs), f"实际: {errs}")
                 finally:
                     os.chmod(locked, 0o700)
+
+
+class TestVerifyReleaseStep6Registry(unittest.TestCase):
+    """Step 6（登记面校验）内嵌 Python 块的抽取回归：与第 3 步同法，直接抽脚本原文执行。"""
+
+    def _extract_step6(self) -> str:
+        script_text = VERIFY_RELEASE_SH.read_text(encoding="utf-8")
+        marker = "<<'PYEOF_STEP6'\n"
+        start = script_text.index(marker) + len(marker)
+        end = script_text.index("\nPYEOF_STEP6\n", start)
+        return script_text[start:end]
+
+    def _run_step6(self, td: Path, *, client: bytes, md: str, html: str, tag: str = "v6.1.48"):
+        client_p = td / "laifaxin.py"
+        md_p = td / "client-registry.md"
+        html_p = td / "client-registry.html"
+        client_p.write_bytes(client)
+        md_p.write_text(md, encoding="utf-8")
+        html_p.write_text(html, encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, "-c", self._extract_step6(), str(client_p), str(md_p), str(html_p), tag, "0" * 40],
+            capture_output=True,
+            text=True,
+        )
+
+    def _good(self, client: bytes, *, version: str = "v6.1.48", sha: str | None = None,
+              nbytes: int | None = None, repo: str = "tony-apan/laifaxin-agent"):
+        import hashlib as _hl
+        sha = sha if sha is not None else _hl.sha256(client).hexdigest()
+        nbytes = len(client) if nbytes is None else nbytes
+        md = (
+            "# 登记\n\n```\n"
+            f"repo: {repo}\n"
+            "file: laifaxin/scripts/laifaxin.py\n"
+            f"version: {version}\n"
+            f"sha256: {sha}\n"
+            f"bytes: {nbytes}\n"
+            "```\n"
+        )
+        html = (
+            "<html><body>"
+            f'<code id="reg-repo">{repo}</code>'
+            '<code id="reg-file">laifaxin/scripts/laifaxin.py</code>'
+            f'<code id="reg-version">{version}</code>'
+            f'<code id="reg-sha256">{sha}</code>'
+            f'<code id="reg-bytes">{nbytes}</code>'
+            f"<footer>Skill {version}</footer>"
+            "</body></html>"
+        )
+        return md, html
+
+    def test_step6_pass(self) -> None:
+        client = b"# client\nprint('x')\n"
+        md, html = self._good(client)
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_step6_single_surface_tampered_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            f'<code id="reg-bytes">{len(client)}</code>', '<code id="reg-bytes">999</code>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_both_surfaces_wrong_hash_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client, sha="a" * 64)
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_wrong_bytes_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client, nbytes=len(client) + 5)
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_wrong_constant_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client, repo="tony-apan/other-repo")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_missing_key_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        md = md.replace("bytes: 9\n", "")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_duplicate_key_and_id_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        md_dup = md.replace("version: v6.1.48\n", "version: v6.1.48\nversion: v6.1.48\n")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md_dup, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        html_dup = html.replace("</body>", '<code id="reg-bytes">9</code></body>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html_dup)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_retired_path_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        md = md + "\n旧链接 releases/laifaxin-v6.1.48.zip.sha256\n"
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_version_mismatch_only_must_fail(self) -> None:
+        # 登记两面版本旧、页脚槽位正确：仅靠版本断言也须失败
+        client = b"# client\n"
+        md, html = self._good(client, version="v6.1.47")
+        html = html.replace("<footer>Skill v6.1.47</footer>", "<footer>Skill v6.1.48</footer>")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_footer_mismatch_only_must_fail(self) -> None:
+        # 登记两面版本正确、仅页脚槽位旧：仅靠页脚断言也须失败
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace("<footer>Skill v6.1.48</footer>", "<footer>Skill v6.1.47</footer>")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_id_on_wrong_element_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            f'<code id="reg-bytes">{len(client)}</code>',
+            f'<span id="reg-bytes">{len(client)}</span>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_slot_outside_footer_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace("<footer>Skill v6.1.48</footer>", "<footer>登记页</footer>")
+        html = html.replace("</body>", "<p>Skill v6.1.48</p></body>")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_md_key_outside_block_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        md = md + "\nversion: v6.1.48\n"
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_md_two_registry_blocks_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        md = md + "\n```\nbytes: 9\n```\n"
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_single_quoted_duplicate_id_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace("</body>", "<span id='reg-bytes'>999</span></body>")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_second_footer_with_attrs_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace("</body>", '<footer class="other">其他</footer></body>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_slot_extra_version_segment_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace("<footer>Skill v6.1.48</footer>", "<footer>Skill v6.1.48.1</footer>")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_value_trailing_newline_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            f'<code id="reg-bytes">{len(client)}</code>',
+            f'<code id="reg-bytes">{len(client)}\n</code>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_nested_duplicate_id_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            f'<code id="reg-bytes">{len(client)}</code>',
+            f'<code id="reg-bytes">{len(client)}<span id="reg-sha256"></span></code>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_self_closing_duplicate_id_must_fail(self) -> None:
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace("</body>", '<span id="reg-repo"/></body>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_comment_line_trailing_backticks_must_fail(self) -> None:
+        # 注释块所在行行尾的反引号不开围栏；其后注释内的五值不可见，必须失败
+        client = b"# client\n"
+        md, html = self._good(client)
+        sha = hashlib.sha256(client).hexdigest()
+        md = (
+            "<!-- note -->```\n\n<!--\n"
+            "repo: tony-apan/laifaxin-agent\n"
+            "file: laifaxin/scripts/laifaxin.py\n"
+            "version: v6.1.48\n"
+            f"sha256: {sha}\n"
+            f"bytes: {len(client)}\n"
+            "```\n-->\n")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_indented_fence_comment_hiding_must_fail(self) -> None:
+        # 四空格缩进的反引号行是缩进代码块、不是围栏；其后注释内的 key 行不可见
+        client = b"# client\n"
+        md, html = self._good(client)
+        sha = hashlib.sha256(client).hexdigest()
+        md = (
+            "    ```\n\n<!--\n"
+            "repo: tony-apan/laifaxin-agent\n"
+            "file: laifaxin/scripts/laifaxin.py\n"
+            "version: v6.1.48\n"
+            f"sha256: {sha}\n"
+            f"bytes: {len(client)}\n"
+            "```\n-->\n")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_md_block_hidden_in_comment_must_fail(self) -> None:
+        # 登记块整块被 HTML 注释包住：渲染不可见，不得认作登记块
+        client = b"# client\n"
+        md, html = self._good(client)
+        md = "<!--\n" + md + "\n-->\n"
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_multi_id_attribute_must_fail(self) -> None:
+        # 元素带两个 id 属性、登记 id 在后：浏览器只认第一个，必须拒绝
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            f'<code id="reg-bytes">{len(client)}</code>',
+            f'<code id="other" id="reg-bytes">{len(client)}</code>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_template_only_slot_must_fail(self) -> None:
+        # 槽位只存在于 footer 内 template 中：非可见文本，不得计作槽位
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            "<footer>Skill v6.1.48</footer>",
+            "<footer><template>Skill v6.1.48</template></footer>")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_script_only_slot_must_fail(self) -> None:
+        # 槽位只存在于 footer 内 script 字符串中：非可见文本，不得计作槽位
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            "<footer>Skill v6.1.48</footer>",
+            '<footer><script>const label = "Skill v6.1.48";</script></footer>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+    def test_step6_entity_encoded_slot_passes(self) -> None:
+        # footer 槽位以实体编码出现在可见文本中：第 6 步按解析文本判，通过
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            "<footer>Skill v6.1.48</footer>",
+            "<footer><!-- note -->Ski&#108;l v6.1.48</footer>")
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_step6_same_tag_nested_close_must_fail(self) -> None:
+        # 内层无 id 的同名元素先闭合，外层真实文本是 9evil，与登记 9 不符必须失败
+        client = b"# client\n"
+        md, html = self._good(client)
+        html = html.replace(
+            f'<code id="reg-bytes">{len(client)}</code>',
+            f'<code id="reg-bytes">{len(client)}<code></code>evil</code>')
+        with tempfile.TemporaryDirectory() as td:
+            proc = self._run_step6(Path(td), client=client, md=md, html=html)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+
+
+def _load_update_tool():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "update_client_registry", TOOLS_DIR / "update-client-registry.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class RegistryUpdateToolTests(unittest.TestCase):
+    """登记保鲜工具端到端：正常更新成功；注释不被替换命中；已达目标时重跑逐字节不变。"""
+
+    def _layout(self, td: Path, html_extra: str = "") -> tuple[Path, Path, Path, Path]:
+        client = td / "laifaxin" / "scripts" / "laifaxin.py"
+        client.parent.mkdir(parents=True)
+        client.write_bytes(b"# client\n")
+        sha = hashlib.sha256(b"# client\n").hexdigest()
+        md = td / "docs" / "client-registry.md"
+        md.parent.mkdir(parents=True)
+        md.write_text(
+            "# 登记\n\n```\n"
+            "repo: tony-apan/laifaxin-agent\n"
+            "file: laifaxin/scripts/laifaxin.py\n"
+            "version: v6.1.47\n"
+            f"sha256: {sha}\n"
+            "bytes: 9\n"
+            "```\n",
+            encoding="utf-8")
+        html = td / "site" / "client-registry.html"
+        html.parent.mkdir(parents=True)
+        html.write_text(
+            "<html><body>" + html_extra
+            + '<code id="reg-repo">tony-apan/laifaxin-agent</code>'
+            + '<code id="reg-file">laifaxin/scripts/laifaxin.py</code>'
+            + '<code id="reg-version">v6.1.47</code>'
+            + f'<code id="reg-sha256">{sha}</code>'
+            + '<code id="reg-bytes">9</code>'
+            + "<footer>Skill v6.1.47</footer></body></html>",
+            encoding="utf-8")
+        return client, md, html, td
+
+    def test_update_tool_success(self) -> None:
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            rc = mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(rc, 0)
+            values, slot = mod.parse_registry_html(html.read_text(encoding="utf-8"))
+            self.assertEqual(values["version"], "v6.1.48")
+            self.assertEqual(slot, "v6.1.48")
+            md_values = mod.parse_registry_md(md.read_text(encoding="utf-8"))
+            self.assertEqual(md_values["version"][0], "v6.1.48")
+
+    def test_update_tool_comment_not_touched_and_footer_updated(self) -> None:
+        # 注释含旧版本字样：替换按解析位置命中 footer，注释逐字保留、更新成功
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td), html_extra="<!-- Skill v6.1.47 -->")
+            rc = mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(rc, 0)
+            out = html.read_text(encoding="utf-8")
+            self.assertIn("<!-- Skill v6.1.47 -->", out)
+            values, slot = mod.parse_registry_html(out)
+            self.assertEqual(values["version"], "v6.1.48")
+            self.assertEqual(slot, "v6.1.48")
+
+    def test_update_tool_crlf_preserved(self) -> None:
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            md.write_bytes(md.read_bytes().replace(b"\n", b"\r\n"))
+            html_text = html.read_text(encoding="utf-8").replace("><", ">\n<")
+            html.write_bytes(html_text.replace("\n", "\r\n").encode("utf-8"))
+            rc = mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(rc, 0)
+            for p in (md, html):
+                data = p.read_bytes()
+                self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), p)
+            values, slot = mod.parse_registry_html(html.read_bytes().decode("utf-8"))
+            self.assertEqual(values["version"], "v6.1.48")
+            self.assertEqual(slot, "v6.1.48")
+
+    def test_update_tool_comment_line_trailing_backticks_refused(self) -> None:
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            sha = hashlib.sha256(b"# client\n").hexdigest()
+            md.write_text(
+                "<!-- note -->```\n\n<!--\n"
+                "repo: tony-apan/laifaxin-agent\n"
+                "file: laifaxin/scripts/laifaxin.py\n"
+                "version: v6.1.47\n"
+                f"sha256: {sha}\n"
+                "bytes: 9\n"
+                "```\n-->\n",
+                encoding="utf-8")
+            md_before = md.read_bytes()
+            html_before = html.read_bytes()
+            with self.assertRaises(SystemExit):
+                mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(md.read_bytes(), md_before)
+            self.assertEqual(html.read_bytes(), html_before)
+
+    def test_update_tool_indented_fence_comment_hiding_refused(self) -> None:
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            sha = hashlib.sha256(b"# client\n").hexdigest()
+            md.write_text(
+                "    ```\n\n<!--\n"
+                "repo: tony-apan/laifaxin-agent\n"
+                "file: laifaxin/scripts/laifaxin.py\n"
+                "version: v6.1.47\n"
+                f"sha256: {sha}\n"
+                "bytes: 9\n"
+                "```\n-->\n",
+                encoding="utf-8")
+            md_before = md.read_bytes()
+            html_before = html.read_bytes()
+            with self.assertRaises(SystemExit):
+                mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(md.read_bytes(), md_before)
+            self.assertEqual(html.read_bytes(), html_before)
+
+    def test_update_tool_md_block_hidden_in_comment_refused(self) -> None:
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            md.write_text("<!--\n" + md.read_text(encoding="utf-8") + "\n-->\n",
+                          encoding="utf-8")
+            md_before = md.read_bytes()
+            html_before = html.read_bytes()
+            with self.assertRaises(SystemExit):
+                mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(md.read_bytes(), md_before)
+            self.assertEqual(html.read_bytes(), html_before)
+
+    def test_update_tool_multi_id_attribute_refused(self) -> None:
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            text = html.read_text(encoding="utf-8").replace(
+                '<code id="reg-bytes">9</code>',
+                '<code id="other" id="reg-bytes">9</code>')
+            html.write_text(text, encoding="utf-8")
+            md_before = md.read_bytes()
+            html_before = html.read_bytes()
+            with self.assertRaises(SystemExit):
+                mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(md.read_bytes(), md_before)
+            self.assertEqual(html.read_bytes(), html_before)
+
+    def test_update_tool_template_only_slot_refused(self) -> None:
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            text = html.read_text(encoding="utf-8").replace(
+                "<footer>Skill v6.1.47</footer>",
+                "<footer><template>Skill v6.1.47</template></footer>")
+            html.write_text(text, encoding="utf-8")
+            md_before = md.read_bytes()
+            html_before = html.read_bytes()
+            with self.assertRaises(SystemExit):
+                mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(md.read_bytes(), md_before)
+            self.assertEqual(html.read_bytes(), html_before)
+
+    def test_update_tool_script_only_slot_refused(self) -> None:
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            text = html.read_text(encoding="utf-8").replace(
+                "<footer>Skill v6.1.47</footer>",
+                '<footer><script>const label = "Skill v6.1.47";</script></footer>')
+            html.write_text(text, encoding="utf-8")
+            md_before = md.read_bytes()
+            html_before = html.read_bytes()
+            with self.assertRaises(SystemExit):
+                mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(md.read_bytes(), md_before)
+            self.assertEqual(html.read_bytes(), html_before)
+
+    def test_update_tool_entity_encoded_slot_refused(self) -> None:
+        # 槽位在源码中以实体编码出现：工具拒绝自动替换、两面逐字节不变
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td))
+            text = html.read_text(encoding="utf-8").replace(
+                "<footer>Skill v6.1.47</footer>",
+                "<footer><!-- Skill v6.1.47 -->Ski&#108;l v6.1.47</footer>")
+            html.write_text(text, encoding="utf-8")
+            md_before = md.read_bytes()
+            html_before = html.read_bytes()
+            with self.assertRaises(SystemExit):
+                mod._run_locked(root, client, md, html, "v6.1.48")
+            self.assertEqual(md.read_bytes(), md_before)
+            self.assertEqual(html.read_bytes(), html_before)
+
+    def test_update_tool_idempotent_when_already_at_target(self) -> None:
+        # 两面已是目标值且注释含旧字样：重跑输出逐字节不变
+        mod = _load_update_tool()
+        with tempfile.TemporaryDirectory() as td:
+            client, md, html, root = self._layout(Path(td), html_extra="<!-- Skill v6.1.47 -->")
+            self.assertEqual(mod._run_locked(root, client, md, html, "v6.1.48"), 0)
+            md_before = md.read_bytes()
+            html_before = html.read_bytes()
+            self.assertEqual(mod._run_locked(root, client, md, html, "v6.1.48"), 0)
+            self.assertEqual(md.read_bytes(), md_before)
+            self.assertEqual(html.read_bytes(), html_before)
 
 
 if __name__ == "__main__":
