@@ -12,3 +12,4 @@
 | v6.1.45 | 2026-12-05 | 12 线技能两仓专线 | submission fd37f8d0-c9b2-4dd9-82e3-503bcdd05c9e | https://github.com/tony-apan/laifaxin-agent/releases/tag/v6.1.45 |
 | v6.1.46 | 2026-12-05 | 12 线技能两仓专线 | submission 14078b46-1dde-494c-badf-86ca1b46f15d | https://github.com/tony-apan/laifaxin-agent/releases/tag/v6.1.46 |
 | v6.1.47 | 2026-12-06 | 12 线技能两仓专线 | submission eca63ed2-1114-4ac9-b969-b171b72a9725 | https://github.com/tony-apan/laifaxin-agent/releases/tag/v6.1.47 |
+| v6.1.48 | 2026-12-06 | 12 线技能两仓专线 | submission 7ed1aff8-0e6c-4fd4-90be-b69ab6474510 | https://github.com/tony-apan/laifaxin-agent/releases/tag/v6.1.48 |
