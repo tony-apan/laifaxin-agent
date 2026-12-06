@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# 【已退役封存 · 2026-12-06】本脚本所依赖的 zip 分发与 .well-known 发现索引已于 2026-12-01 下线，
+# 本脚本不再执行任何验证，运行即提示退役并退出。现行真装验证为 tools/verify-release.sh 第 1 步
+# （隔离环境实跑官方安装命令 npx skills add tony-apan/laifaxin-agent -g -y 并与仓内源码树逐字节比对）。
+echo "已退役：本脚本依赖的 zip/.well-known 分发已于 2026-12-01 下线；现行真装验证见 tools/verify-release.sh 第 1 步。" >&2
+exit 3
 # 真装验证：在干净环境实际运行官方一键安装命令全程，装齐且与当版 zip 逐字一致才算过。
 # 用法：tools/verify-install.sh <版本号，如 6.1.30>
 # 断言：

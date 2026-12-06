@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+"""【已退役封存 · 2026-12-06】本巡检所探的 .well-known 发现索引已于 2026-12-01 随 zip 分发下线，本脚本不再执行，运行即提示退役并退出。现行分发为 GitHub 公开仓直拉，见 docs/release-sop.md。"""
+import sys as _sys
+print("已退役：.well-known 发现索引已于 2026-12-01 下线，本巡检不再执行。", file=_sys.stderr)
+_sys.exit(3)
 """每日巡检：按发现索引的解析规则探活＋逐文件内容校验，不探猜测路径。
 
   1) 取 /.well-known/skills/index.json，按「索引所在目录 + 技能名 + 相对路径」

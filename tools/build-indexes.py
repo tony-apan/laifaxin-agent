@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+"""【已退役封存 · 2026-12-06】zip 分发与 .well-known 发现索引已于 2026-12-01 下线，本脚本不再执行，运行即提示退役并退出。现行分发为 GitHub 公开仓直拉，见 docs/release-sop.md。"""
+import sys as _sys
+print("已退役：zip/.well-known 分发已于 2026-12-01 下线，本脚本不再生成发现索引。", file=_sys.stderr)
+_sys.exit(3)
 """双索引机械收敛：两份发现索引只许由本脚本生成，禁止手改。
 
 真源：仓内 laifaxin/ 源码树打包出的两份布局——
