@@ -634,11 +634,11 @@ def validate_sensitive_body(endpoint, body):
                     "/tasks/mass/add 定时群发需要未来 90 天内的整数毫秒时间戳 timeStart"
                     "（严禁传 0 或过期时间，否则服务端会立即开始发送）。"
                 )
-        elif "timeStart" in body and body["timeStart"] is not None:
+        elif "timeStart" in body:
             start = body["timeStart"]
             if (isinstance(start, bool) or not isinstance(start, (int, float))
-                    or not math.isfinite(start) or start != 0):
-                raise SkillError("/tasks/mass/add 立即群发（sendAtOnce=true）时，不得传入非零或无效的 timeStart（请传 0 或省略）。")
+                    or (isinstance(start, float) and not math.isfinite(start)) or start != 0):
+                raise SkillError("/tasks/mass/add 立即群发（sendAtOnce=true）时，不得传入 null、非零或无效的 timeStart（请传 0 或省略）。")
     if endpoint.startswith("/mails/mails-") and body.get("selectOption") == "all":
         filters = body.get("filter", {})
         if not isinstance(filters, dict) or not any(filters.get(k) for k in ("boxName", "tagsId", "keyword")):
