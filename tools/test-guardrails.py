@@ -38,31 +38,39 @@ class GuardrailsOfflineTests(unittest.TestCase):
 
     def test_mass_add_rejects_invalid_send_intent(self):
         invalid_cases = [
-            ("false + timeStart=0", {"sendAtOnce": False, "timeStart": 0}),
-            ("false + past", {"sendAtOnce": False, "timeStart": self.now_ms - 60_000}),
-            ("false + missing timeStart", {"sendAtOnce": False}),
-            ("false + bool timeStart", {"sendAtOnce": False, "timeStart": True}),
-            ("false + str timeStart", {"sendAtOnce": False, "timeStart": "123"}),
-            ("false + beyond 90d", {"sendAtOnce": False, "timeStart": self.now_ms + 100 * 86_400_000}),
-            ("str sendAtOnce", {"sendAtOnce": "false", "timeStart": self.now_ms + 3_600_000}),
-            ("missing sendAtOnce", {"timeStart": self.now_ms + 3_600_000}),
-            ("true + bool timeStart", {"sendAtOnce": True, "timeStart": True}),
+            ("false + timeStart=0", {"sendAtOnce": False, "timeStart": 0}, "timeStart"),
+            ("false + past", {"sendAtOnce": False, "timeStart": self.now_ms - 60_000}, "timeStart"),
+            ("false + missing timeStart", {"sendAtOnce": False}, "timeStart"),
+            ("false + bool timeStart", {"sendAtOnce": False, "timeStart": True}, "timeStart"),
+            ("false + float timeStart", {"sendAtOnce": False, "timeStart": float(self.now_ms + 3_600_000) + 0.5}, "整数毫秒"),
+            ("false + nan timeStart", {"sendAtOnce": False, "timeStart": float("nan")}, "timeStart"),
+            ("false + str timeStart", {"sendAtOnce": False, "timeStart": "123"}, "timeStart"),
+            ("false + beyond 90d", {"sendAtOnce": False, "timeStart": self.now_ms + 100 * 86_400_000}, "timeStart"),
+            ("str sendAtOnce", {"sendAtOnce": "false", "timeStart": self.now_ms + 3_600_000}, "sendAtOnce"),
+            ("missing sendAtOnce", {"timeStart": self.now_ms + 3_600_000}, "sendAtOnce"),
+            ("true + bool timeStart", {"sendAtOnce": True, "timeStart": True}, "timeStart"),
+            ("true + future timeStart", {"sendAtOnce": True, "timeStart": self.now_ms + 3_600_000}, "非零或无效"),
+            ("true + nan timeStart", {"sendAtOnce": True, "timeStart": float("nan")}, "非零或无效"),
+            ("true + inf timeStart", {"sendAtOnce": True, "timeStart": float("inf")}, "非零或无效"),
         ]
-        for name, body in invalid_cases:
+        for name, body, expected_substr in invalid_cases:
             with self.subTest(case=name):
-                with self.assertRaises(lfx.SkillError):
+                with self.assertRaises(lfx.SkillError) as ctx:
                     self.client.prepare("/tasks/mass/add", body)
+                self.assertIn(expected_substr, str(ctx.exception))
 
     def test_mass_add_accepts_valid_send_intent(self):
-        valid_cases = [
-            ("scheduled future", {"sendAtOnce": False, "timeStart": self.now_ms + 3_600_000}),
-            ("send at once with 0", {"sendAtOnce": True, "timeStart": 0}),
-        ]
-        for name, body in valid_cases:
-            with self.subTest(case=name):
+        future = self.now_ms + 3_600_000
+        url, prepared, _ = self.client.prepare("/tasks/mass/add", {"sendAtOnce": False, "timeStart": future})
+        self.assertTrue(url.endswith("/tasks/mass/add"))
+        self.assertIs(prepared["sendAtOnce"], False)
+        self.assertEqual(prepared["timeStart"], future)
+
+        for body in ({"sendAtOnce": True, "timeStart": 0}, {"sendAtOnce": True}):
+            with self.subTest(case=body):
                 url, prepared, _ = self.client.prepare("/tasks/mass/add", body)
                 self.assertTrue(url.endswith("/tasks/mass/add"))
-                self.assertIn("sendAtOnce", prepared)
+                self.assertIs(prepared["sendAtOnce"], True)
 
     def test_refine_company_list_company_code_guardrail(self):
         with self.assertRaises(lfx.SkillError):
