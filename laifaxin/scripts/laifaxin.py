@@ -614,6 +614,30 @@ def valid_single_mail_address(raw):
 
 
 def validate_sensitive_body(endpoint, body):
+    if endpoint == "/refine/company-list":
+        filters = body.get("filters")
+        if isinstance(filters, list):
+            for item in filters:
+                if isinstance(item, dict) and item.get("property") == "company_code":
+                    raise SkillError(
+                        "/refine/company-list 不支持筛选字段 company_code，请改用 country_code（按国家/地区筛选）；"
+                        "若需按领英公司码筛选请使用领英接口。"
+                    )
+    if endpoint == "/tasks/mass/add":
+        if not isinstance(body.get("sendAtOnce"), bool):
+            raise SkillError("/tasks/mass/add 需要显式布尔值 sendAtOnce，区分立即群发和定时群发。")
+        if body["sendAtOnce"] is False:
+            start = body.get("timeStart")
+            now = time.time() * 1000
+            if isinstance(start, bool) or not isinstance(start, (int, float)) or not now + 1000 < start <= now + 90 * 86400000:
+                raise SkillError(
+                    "/tasks/mass/add 定时群发需要未来 90 天内的毫秒时间戳 timeStart"
+                    "（严禁传 0 或过期时间，否则服务端会立即开始发送）。"
+                )
+        elif "timeStart" in body and body["timeStart"] is not None:
+            start = body["timeStart"]
+            if isinstance(start, bool) or not isinstance(start, (int, float)):
+                raise SkillError("/tasks/mass/add 的 timeStart 需为数值（毫秒时间戳或立即发送时的 0）。")
     if endpoint.startswith("/mails/mails-") and body.get("selectOption") == "all":
         filters = body.get("filter", {})
         if not isinstance(filters, dict) or not any(filters.get(k) for k in ("boxName", "tagsId", "keyword")):
