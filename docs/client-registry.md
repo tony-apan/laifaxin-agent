@@ -9,7 +9,7 @@
 ```
 repo: tony-apan/laifaxin-agent
 file: laifaxin/scripts/laifaxin.py
-version: v6.1.49
+version: v6.1.50
 sha256: 731331b59650272c31c116c12624fdb76fc16096dbe69a7580aec77b660b4f0b
 bytes: 57414
 ```
