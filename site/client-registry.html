@@ -7,78 +7,79 @@
 <meta name="description" content="来发信官方 Agent 包单文件客户端的官方登记页：官方仓库、文件路径、登记版本与该文件的 SHA-256 校验值、字节数。">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/assets/logo.png">
-<style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; color:#14273a; background:#f7fafd; line-height:1.7; -webkit-font-smoothing:antialiased; }
-  .wrap { max-width:1020px; margin:0 auto; padding:0 28px; }
-  .topbar { display:flex; justify-content:space-between; align-items:center; padding:22px 0 20px; border-bottom:1px solid #dfe9f2; }
-  .brand { display:flex; align-items:center; gap:11px; font-size:19px; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
-  .brand img { width:30px; height:30px; display:block; }
-  .brand small { font-weight:400; color:#7d9dbd; font-size:13px; letter-spacing:.14em; }
-  .brand .sep { color:#c3dff5; font-weight:300; }
-  .brand .svc { font-size:14px; font-weight:500; color:#4a5a6a; letter-spacing:.08em; }
-  .nav { display:flex; gap:30px; }
-  .nav a { color:#4a5a6a; text-decoration:none; font-size:14px; white-space:nowrap; }
-  .nav a:hover { color:#1b6de0; }
-  .hero { padding:54px 0 46px; border-bottom:1px solid #dfe9f2; }
-  .eyebrow { font-size:13px; letter-spacing:.32em; color:#7d9dbd; margin-bottom:20px; }
-  h1 { font-size:38px; line-height:1.25; font-weight:700; letter-spacing:-.01em; }
-  .hero .sub { font-size:16.5px; color:#4a5a6a; max-width:680px; margin-top:16px; line-height:1.7; }
-  section { padding:52px 0; border-bottom:1px solid #dfe9f2; }
-  .sec-title { font-size:13px; letter-spacing:.32em; color:#7d9dbd; margin-bottom:32px; }
-  table.reg { width:100%; border-collapse:collapse; background:#fff; border:1px solid #dfe9f2; }
-  table.reg th, table.reg td { text-align:left; padding:14px 18px; border-top:1px solid #e6eff7; font-size:15px; vertical-align:top; }
-  table.reg tr:first-child th, table.reg tr:first-child td { border-top:none; }
-  table.reg th { width:170px; font-weight:600; color:#33475c; white-space:nowrap; }
-  table.reg td code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:14px; overflow-wrap:anywhere; }
-  .note { font-size:14.5px; color:#5c6f82; max-width:760px; }
-  .note + .note { margin-top:12px; }
-  footer { padding:34px 0 44px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#93a9bd; }
-  footer a { color:#7d9dbd; text-decoration:none; }
-  footer a:hover { color:#1b6de0; }
-  @media (max-width:760px) {
-    h1 { font-size:30px; }
-    .topbar { flex-wrap:wrap; row-gap:12px; }
-    .nav { width:100%; gap:26px; }
-    .brand .svc, .brand .sep { display:none; }
-    table.reg th { width:110px; }
-  }
-</style>
+<link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="topbar">
-    <div class="brand"><img src="/assets/logo.png" alt="来发信标志">来发信<small>LAIFAXIN</small><span class="sep">|</span><span class="svc">开放服务</span></div>
-    <div class="nav">
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><a href="/"><img src="/assets/logo.png" alt="来发信标志">来发信<small>LAIFAXIN</small><span class="sep">|</span><span class="svc">开放服务</span></a></div>
+    <nav class="nav" aria-label="主导航">
+      <a href="/">首页</a>
       <a href="/features.html">功能</a>
       <a href="/versions.html">版本</a>
-      <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a>
-      <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a>
-      <a href="/index.html#contact">联系我们</a>
-    </div>
+      <a href="/client-registry.html" class="on">客户端登记</a>
+      <div class="nav-ext">
+        <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a>
+        <a class="gh" href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </nav>
   </div>
+</header>
 
-  <div class="hero">
+<div class="wrap">
+  <div class="page-hero">
     <div class="eyebrow">客 户 端 登 记</div>
     <h1>单文件客户端登记</h1>
     <p class="sub">来发信官方 Agent 技能的核心是一个单文件 Python 客户端。本页是该文件的官方登记面：官方仓库、文件路径、登记版本，以及该版本中该文件的 SHA-256 校验值与字节数，五项值集中登记在下方表格中，供任何人或 AI 助手核对所取得文件的来源与完整性。</p>
   </div>
 
   <section>
-    <div class="sec-title">登 记 值</div>
-    <table class="reg">
-      <tr><th>官方仓库</th><td><code id="reg-repo">tony-apan/laifaxin-agent</code></td></tr>
-      <tr><th>单文件路径</th><td><code id="reg-file">laifaxin/scripts/laifaxin.py</code></td></tr>
-      <tr><th>登记版本</th><td><code id="reg-version">v6.1.51</code></td></tr>
-      <tr><th>SHA-256</th><td><code id="reg-sha256">f86ccc016fc0983f5bf7a07053f102b7031a25af231a9ae3984809e1e918c6ad</code></td></tr>
-      <tr><th>字节数</th><td><code id="reg-bytes">63547</code></td></tr>
-    </table>
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">登 记 值</div>
+        <h2>五项官方校验基准</h2>
+      </div>
+    </div>
+    <div class="reg-card">
+      <table class="reg">
+        <tr><th>官方仓库</th><td><code id="reg-repo">tony-apan/laifaxin-agent</code></td></tr>
+        <tr><th>单文件路径</th><td><code id="reg-file">laifaxin/scripts/laifaxin.py</code></td></tr>
+        <tr><th>登记版本</th><td><code id="reg-version">v6.1.51</code></td></tr>
+        <tr>
+          <th>SHA-256</th>
+          <td>
+            <div class="hash-cell">
+              <code id="reg-sha256">f86ccc016fc0983f5bf7a07053f102b7031a25af231a9ae3984809e1e918c6ad</code>
+              <button class="copy-btn ghost" type="button" onclick="copySha(this)">复制 SHA-256</button>
+            </div>
+          </td>
+        </tr>
+        <tr><th>字节数</th><td><code id="reg-bytes">63547</code></td></tr>
+      </table>
+    </div>
+
+    <div class="verify-cmd">
+      <code id="shaCmd">shasum -a 256 ~/.agents/skills/laifaxin/scripts/laifaxin.py</code>
+      <button class="copy-btn ghost" type="button" onclick="copyCmd(this)">复制校验命令</button>
+    </div>
   </section>
 
   <section>
-    <div class="sec-title">核 对 与 边 界</div>
-    <p class="note">本登记在官方仓库内另有一面：仓库 docs/client-registry.md 中的登记块。两面所载五项值逐字一致，由发布流程在每版发布时按当版文件实算同步更新，并由发布收尾校验机器核验；两面不一致或与实算不符时，该版发布校验不通过。</p>
-    <p class="note">本页记录指定发布版本中该单文件的官方仓库路径、SHA-256 和字节数。该记录本身不证明本机安装了该版本。核对本机文件时，应将其与该发布版本对应的仓库提交中的文件比较，或将本机文件的实算 SHA-256 和字节数与该版本登记值核对，并另行确认登记记录及仓库来源。</p>
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">核 对 与 边 界</div>
+        <h2>双面一致校验与使用说明</h2>
+      </div>
+    </div>
+    <div class="security-card">
+      <div class="security">
+        <p>本登记在官方仓库内另有一面：仓库 <code>docs/client-registry.md</code> 中的登记块。两面所载五项值逐字一致，由发布流程在每版发布时按当版文件实算同步更新，并由发布收尾校验机器核验；两面不一致或与实算不符时，该版发布校验不通过。</p>
+        <p>本页记录指定发布版本中该单文件的官方仓库路径、SHA-256 和字节数。该记录本身不证明本机安装了该版本。核对本机文件时，应将其与该发布版本对应的仓库提交中的文件比较，或将本机文件的实算 SHA-256 和字节数与该版本登记值核对，并另行确认登记记录及仓库来源。</p>
+      </div>
+    </div>
   </section>
 
   <footer>
@@ -86,5 +87,33 @@
     <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; <a href="/client-registry.html">客户端登记</a> &nbsp;·&nbsp; Skill v6.1.51 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 </div>
+
+<script>
+function copySha(btn) { copyEl('reg-sha256', btn); }
+function copyCmd(btn) { copyEl('shaCmd', btn); }
+function copyEl(id, btn) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var text = el.innerText.trim();
+  function done() {
+    var old = btn.innerText;
+    btn.innerText = '已复制';
+    btn.classList.add('done');
+    setTimeout(function(){ btn.innerText = old; btn.classList.remove('done'); }, 2200);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else { fallback(); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    done();
+  }
+}
+</script>
 </body>
 </html>

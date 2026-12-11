@@ -7,151 +7,171 @@
 <meta name="description" content="来发信官方技能：让 AI 助手帮你找海外客户、写开发信、发邮件、跟进客户，重复活交给它，每一步由你拍板。不用学新软件，不用记命令。">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/assets/logo.png">
-<style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; color:#14273a; background:#f7fafd; line-height:1.7; -webkit-font-smoothing:antialiased; }
-  .wrap { max-width:1020px; margin:0 auto; padding:0 28px; }
-  .topbar { display:flex; justify-content:space-between; align-items:center; padding:22px 0 20px; border-bottom:1px solid #dfe9f2; }
-  .brand { display:flex; align-items:center; gap:11px; font-size:19px; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
-  .brand img { width:30px; height:30px; display:block; }
-  .brand small { font-weight:400; color:#7d9dbd; font-size:13px; letter-spacing:.14em; }
-  .brand .sep { color:#c3dff5; font-weight:300; }
-  .brand .svc { font-size:14px; font-weight:500; color:#4a5a6a; letter-spacing:.08em; }
-  .nav { display:flex; gap:30px; }
-  .nav a { color:#4a5a6a; text-decoration:none; font-size:14px; white-space:nowrap; }
-  .nav a:hover { color:#1b6de0; }
-  .hero { padding:54px 0 46px; border-bottom:1px solid #dfe9f2; }
-  .eyebrow { font-size:13px; letter-spacing:.32em; color:#7d9dbd; margin-bottom:20px; }
-  h1 { font-size:46px; line-height:1.2; font-weight:700; letter-spacing:-.01em; max-width:720px; }
-  .hero .sub { font-size:18px; color:#4a5a6a; max-width:620px; margin-top:18px; line-height:1.7; }
-  .prompt-wrap { margin-top:32px; max-width:920px; }
-  .prompt-label { font-size:13px; color:#7d9dbd; margin-bottom:10px; }
-  .prompt-box { border:1px solid #14273a; padding:16px 20px; font-size:15.5px; line-height:1.6; white-space:normal; overflow-wrap:anywhere; background:#fff; }
-  .copy-row { display:flex; align-items:center; gap:16px; margin-top:16px; }
-  .btn { appearance:none; border:1px solid #1b6de0; background:#1b6de0; color:#fff; font-size:15px; font-weight:600; letter-spacing:.06em; padding:13px 34px; cursor:pointer; border-radius:2px; transition:background .15s; }
-  .btn:hover { background:#155cb8; }
-  .copied { color:#15803d; font-size:14px; display:none; }
-  .support { font-size:13.5px; color:#93a9bd; margin-top:14px; }
-  .trust-line { font-size:14px; color:#33475c; margin-top:20px; padding-left:14px; border-left:2px solid #1b6de0; max-width:640px; }
-  .facts { display:grid; grid-template-columns:repeat(4,1fr); gap:36px; padding:32px 0; border-bottom:1px solid #dfe9f2; }
-  .fact .k { font-size:12.5px; letter-spacing:.22em; color:#7d9dbd; display:block; margin-bottom:8px; }
-  .fact .v { font-size:15px; font-weight:600; line-height:1.55; }
-  .fact .v small { display:block; font-weight:400; color:#7d9dbd; font-size:13.5px; margin-top:2px; }
-  section { padding:68px 0; border-bottom:1px solid #dfe9f2; }
-  .sec-title { font-size:13px; letter-spacing:.32em; color:#7d9dbd; margin-bottom:40px; }
-  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:44px; }
-  .step .num { font-size:44px; font-weight:200; color:#a8d2f5; line-height:1; display:block; margin-bottom:18px; }
-  .step h3 { font-size:18px; font-weight:600; margin-bottom:8px; }
-  .step p { font-size:15px; color:#4a5a6a; }
-  .feats { display:grid; grid-template-columns:1fr 1fr; column-gap:64px; }
-  .feat { display:flex; gap:22px; padding:22px 0; border-top:1px solid #e6eff7; }
-  .feat:first-child, .feat:nth-child(2) { border-top:none; padding-top:0; }
-  .feat h3 { font-size:16.5px; font-weight:600; white-space:nowrap; min-width:76px; }
-  .feat p { font-size:15px; color:#4a5a6a; }
-  .entries { display:grid; grid-template-columns:1fr 1fr; gap:44px; }
-  .entry .k { font-size:12.5px; letter-spacing:.22em; color:#7d9dbd; display:block; margin-bottom:10px; }
-  .entry a.name { font-size:21px; font-weight:700; color:#14273a; text-decoration:none; letter-spacing:.01em; }
-  .entry a.name:hover { color:#1b6de0; }
-  .entry .url { font-size:13.5px; color:#93a9bd; margin-top:2px; }
-  .entry p { font-size:15px; color:#4a5a6a; margin-top:10px; }
-  .security { font-size:14px; color:#5c6f82; max-width:720px; }
-  .contact { display:grid; grid-template-columns:repeat(3,1fr); gap:36px; }
-  .contact .k { font-size:12.5px; letter-spacing:.22em; color:#7d9dbd; display:block; margin-bottom:8px; }
-  .contact .v { font-size:17px; font-weight:600; }
-  .contact .v a { color:#14273a; text-decoration:none; }
-  .contact .v a:hover { color:#1b6de0; }
-  .contact .d { font-size:13.5px; color:#7d9dbd; margin-top:2px; }
-  footer { padding:34px 0 44px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#93a9bd; }
-  footer a { color:#7d9dbd; text-decoration:none; }
-  footer a:hover { color:#1b6de0; }
-  @media (max-width:760px) {
-    h1 { font-size:34px; }
-    .hero { padding:40px 0 36px; }
-    .prompt-box { white-space:normal; word-break:break-all; }
-    section { padding:48px 0; }
-    .topbar { flex-wrap:wrap; row-gap:12px; }
-    .nav { width:100%; gap:26px; }
-    .brand .svc, .brand .sep { display:none; }
-    .steps { grid-template-columns:1fr; gap:34px; }
-    .facts { grid-template-columns:1fr 1fr; gap:26px; }
-    .entries { grid-template-columns:1fr; gap:34px; }
-    .contact { grid-template-columns:1fr; gap:26px; }
-    .feats { grid-template-columns:1fr; }
-    .feat:nth-child(2) { border-top:1px solid #e6eff7; padding-top:22px; }
-  }
-</style>
+<link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="topbar">
-    <div class="brand"><img src="/assets/logo.png" alt="来发信标志">来发信<small>LAIFAXIN</small><span class="sep">|</span><span class="svc">开放服务</span></div>
-    <div class="nav">
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><a href="/"><img src="/assets/logo.png" alt="来发信标志">来发信<small>LAIFAXIN</small><span class="sep">|</span><span class="svc">开放服务</span></a></div>
+    <nav class="nav" aria-label="主导航">
+      <a href="/" class="on">首页</a>
       <a href="/features.html">功能</a>
       <a href="/versions.html">版本</a>
-      <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a>
-      <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a>
-      <a href="#contact">联系我们</a>
-    </div>
-  </div>
-
-  <div class="hero">
-    <div class="eyebrow">A G E N T 接 入</div>
-    <h1>让 AI 助手，<br>替你操作来发信。</h1>
-    <p class="sub">装好来发信官方技能包后，AI 助手即具备找海外客户、写开发信、发邮件与跟进客户的能力——重复工作由助手处理，每一步操作仍由你拍板，无需学习新软件或记忆命令。</p>
-    <div class="prompt-wrap">
-      <div class="prompt-label">对 AI 助手表达意愿的示例（可用自己的话表述）</div>
-      <div class="prompt-box" id="promptText">为我装上来发信 Skill，安装命令是 npx skills add tony-apan/laifaxin-agent -g -y。</div>
-      <div class="copy-row">
-        <button class="btn" onclick="copyPrompt()">复 制 示 例</button>
-        <span class="copied" id="copiedTip">已复制示例</span>
+      <a href="/client-registry.html">客户端登记</a>
+      <div class="nav-ext">
+        <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a>
+        <a class="gh" href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
       </div>
-      <p class="support">支持 Codex、Claude Code、Cursor、WorkBuddy 等具备本机命令执行能力的 AI 助手。</p>
-      <p class="trust-line">连接在来发信官方网页完成授权，账号密码与验证码均由用户本人在官方页面填写，不经过 AI 助手；授权凭据由客户端保存在本机，可随时撤销。</p>
-      <p class="support">技能正式来源与核对信息：来发信官方 Agent 技能本体与接入站源码统一托管并分发自官方 GitHub 公开仓库（tony-apan/laifaxin-agent，地址 github.com/tony-apan/laifaxin-agent）。技能内全部为公开源码，核心是一个单文件 Python 客户端（scripts/laifaxin.py），不额外捆绑其他软件；所有文件均可在上述 GitHub 公开仓库直接逐文件查阅核对。</p>
-      <p class="support">部分 AI 助手会在安装前停下来请用户确认，这属于助手自带的安全机制，不代表安装异常；确认前可先查阅公开源码，也可选择不安装。</p>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-grid">
+      <div class="hero-main">
+        <div class="eyebrow">A G E N T 接 入</div>
+        <h1>让 AI 助手，<br><span class="mark">替你操作来发信。</span></h1>
+        <p class="sub">装好来发信官方技能包后，AI 助手即具备找海外客户、写开发信、发邮件与跟进客户的能力——重复工作由助手处理，每一步操作仍由你拍板，无需学习新软件或记忆命令。</p>
+        <div class="trust-card">
+          <strong>官方网页独立授权 · 凭据本机保存</strong><br>
+          账号密码与验证码均由你在来发信官方网页填写，不经过 AI 助手；授权凭据保存在本机，30 天有效，可随时撤销。
+        </div>
+      </div>
+
+      <div class="install-card">
+        <div class="ic-head">
+          <span class="ic-title">1 分钟接入来发信</span>
+          <span class="ic-badge">支持 Codex / Claude / Cursor / Muse</span>
+        </div>
+
+        <div class="install-primary">
+          <div class="ib-title-main">
+            <span>方式一 · 发给 AI 助手</span>
+            <span class="rec-tag">推荐</span>
+          </div>
+          <div class="prompt-box" id="promptText">为我装上来发信 Skill，安装命令是 npx skills add tony-apan/laifaxin-agent -g -y。</div>
+          <div class="copy-row">
+            <button class="btn" type="button" onclick="copyText('promptText', this)">复制示例</button>
+            <span class="copied" id="copiedTip">已复制</span>
+          </div>
+        </div>
+
+        <div class="cmd-block">
+          <div class="cmd-label">方式二 · 终端命令行直拉</div>
+          <div class="cmd-inline">
+            <span class="cmd-prompt">$</span>
+            <code id="cliCmd">npx skills add tony-apan/laifaxin-agent -g -y</code>
+            <button class="copy-btn ghost" type="button" onclick="copyText('cliCmd', this)">复制</button>
+          </div>
+        </div>
+
+        <p class="support">支持 Codex、Claude Code、Cursor、WorkBuddy 等具备命令执行能力的 AI 助手。</p>
+
+        <div class="install-links">
+          <a class="help-chip" href="/doc/skill-setup.md">📖 安装说明</a>
+          <a class="help-chip" href="/client-registry.html">🔐 客户端登记</a>
+          <button class="help-link-btn" type="button" onclick="document.getElementById('sourceModal').showModal()">🛡️ 来源与安全核对</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <div class="facts">
-    <div class="fact"><span class="k">授 权 方 式</span><span class="v">官方网页授权<small>密码不经过 AI 助手</small></span></div>
-    <div class="fact"><span class="k">凭 据 位 置</span><span class="v">本机保存<small>客户端保存在本机，可随时撤销</small></span></div>
-    <div class="fact"><span class="k">有 效 期</span><span class="v">30 天<small>到期重新授权，可随时撤销</small></span></div>
-    <div class="fact"><span class="k">源 码</span><span class="v">全部公开<small>GitHub 仓库可自行审查</small></span></div>
+    <div class="fact">
+      <div class="fact-top">
+        <span class="f-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <span class="k">授 权 方 式</span>
+      </div>
+      <div class="v">官方网页授权<small>密码不经过 AI 助手</small></div>
+    </div>
+    <div class="fact">
+      <div class="fact-top">
+        <span class="f-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        <span class="k">凭 据 位 置</span>
+      </div>
+      <div class="v">本机保存<small>客户端保存在本机，可随时撤销</small></div>
+    </div>
+    <div class="fact">
+      <div class="fact-top">
+        <span class="f-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+        <span class="k">有 效 期</span>
+      </div>
+      <div class="v">30 天<small>到期重新授权，可随时撤销</small></div>
+    </div>
+    <div class="fact">
+      <div class="fact-top">
+        <span class="f-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+        <span class="k">源 码</span>
+      </div>
+      <div class="v">全部公开<small>GitHub 仓库可自行审查</small></div>
+    </div>
   </div>
 
   <section>
-    <div class="sec-title">使 用 方 式</div>
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">使 用 方 式</div>
+        <h2>三步完成连接并开始干活</h2>
+      </div>
+    </div>
     <div class="steps">
       <div class="step">
         <span class="num">01</span>
         <h3>表达你的意愿</h3>
-        <p>用自己的话告诉 AI 助手你想装来发信 Skill（页面上方有示例）。助手可根据你的请求协助安装；如出现安装确认，由你决定是否继续。连接账号时，你需要在来发信官方网页核对用户码并允许授权。</p>
+        <p>把页面上方的安装示例复制给 AI 助手，它会按你的请求完成技能安装；若出现安装确认，由你决定是否继续。</p>
       </div>
       <div class="step">
         <span class="num">02</span>
-        <h3>网页授权</h3>
-        <p>打开助手给出的链接，登录来发信，核对用户码后确认授权。你的密码不经过助手。</p>
+        <h3>官方网页授权</h3>
+        <p>打开助手给出的来发信官方授权链接，登录账号并核对用户码后确认授权。你的账号密码不经过 AI 助手。</p>
       </div>
       <div class="step">
         <span class="num">03</span>
-        <h3>开始使用</h3>
+        <h3>直接交代业务</h3>
         <p>连接成功后，像平常说话一样交代工作：「帮我搜一批德国的照明行业客户」「看看最近有哪些新邮件」。</p>
       </div>
     </div>
   </section>
 
   <section>
-    <div class="sec-title">能 做 什 么</div>
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">能 做 什 么</div>
+        <h2>外贸日常高频动作全覆盖</h2>
+      </div>
+      <a class="sec-more" href="/features.html">查看 5 大功能详解与话术示例 →</a>
+    </div>
     <div class="feats">
-      <div class="feat"><h3>搜客户</h3><p>按国家与行业检索海外企业与联系人，筛选之后保存到通讯录。</p></div>
-      <div class="feat"><h3>管客户</h3><p>联系人、公司、标签与跟进记录，统一整理，随时调取。</p></div>
-      <div class="feat"><h3>处理邮件</h3><p>阅读、撰写、回复与定时发送，邮件打开情况可以追踪。</p></div>
-      <div class="feat"><h3>做跟进</h3><p>批量开发信与自动跟进计划，执行结果形成报告。</p></div>
+      <div class="feat">
+        <span class="feat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+        <div><h3>搜客户</h3><p>按国家与行业检索海外企业与联系人，带邮箱背调与 AI 评分筛选，确认后直接存进通讯录。</p></div>
+      </div>
+      <div class="feat">
+        <span class="feat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></span>
+        <div><h3>管客户</h3><p>联系人、公司档案、复合标签与跟进记录统一整理，随时按条件精确回查与批量更新。</p></div>
+      </div>
+      <div class="feat">
+        <span class="feat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+        <div><h3>处理邮件</h3><p>阅读来信、一对一分别写信与定时预约发送，支持附件与打开追踪。</p></div>
+      </div>
+      <div class="feat">
+        <span class="feat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+        <div><h3>做跟进</h3><p>批量开发信与多步自动跟进计划，执行进度与未发/失败明细形成可审计报告。</p></div>
+      </div>
     </div>
   </section>
 
   <section>
-    <div class="sec-title">相 关 入 口</div>
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">相 关 入 口</div>
+        <h2>常用页面与公开源码</h2>
+      </div>
+    </div>
     <div class="entries">
       <div class="entry">
         <span class="k">直 接 使 用</span>
@@ -163,32 +183,53 @@
         <span class="k">源 码 与 版 本</span>
         <a class="name" href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub 仓库 →</a>
         <div class="url">github.com/tony-apan/laifaxin-agent</div>
-        <p>Skill 全部源码、版本记录与本接入站的源文件都在这里，公开可查，自行审查。</p>
+        <p>Skill 全部源码、单文件 Python 客户端与本接入站的源文件都在这里，公开可查，自行审查。</p>
+      </div>
+      <div class="entry">
+        <span class="k">完 整 性 核 对</span>
+        <a class="name" href="/client-registry.html">客户端登记页 →</a>
+        <div class="url">/client-registry.html</div>
+        <p>集中公示单文件客户端路径、登记版本、SHA-256 校验值与字节数，方便逐文件核对一致。</p>
       </div>
     </div>
   </section>
 
   <section>
-    <div class="sec-title">安 全 说 明</div>
-    <p class="security">授权经来发信官方网页完成，AI 助手不接触你的账号密码。授权凭据由客户端保存在本机，30 天有效；可随时在来发信网页端「个人设置 → 安全设置 → 已授权应用」中撤销。</p>
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">安 全 说 明</div>
+        <h2>权限可控 · 关键动作先问再发</h2>
+      </div>
+    </div>
+    <div class="security-card">
+      <div class="security">
+        <p>授权经来发信官方网页完成，AI 助手不接触你的账号密码。授权凭据由客户端保存在本机，30 天有效；可随时在来发信网页端「个人设置 → 安全设置 → 已授权应用」中撤销。</p>
+        <p>技能全部为公开源码，核心是单文件 Python 客户端（<code>scripts/laifaxin.py</code>），无第三方依赖、不额外捆绑其他软件；所有文件均可在 GitHub 公开仓库直接查阅核对。</p>
+      </div>
+    </div>
   </section>
 
   <section id="contact">
-    <div class="sec-title">联 系 我 们</div>
-    <div class="contact">
+    <div class="sec-head">
       <div>
+        <div class="sec-title">联 系 我 们</div>
+        <h2>需要帮助或合作咨询</h2>
+      </div>
+    </div>
+    <div class="contact">
+      <div class="contact-card">
         <span class="k">客 服 电 话</span>
         <div class="v"><a href="tel:17091913071">170 9191 3071</a></div>
         <div class="d">来发信官方客服</div>
       </div>
-      <div>
+      <div class="contact-card">
         <span class="k">客 服 邮 箱</span>
         <div class="v"><a href="mailto:help@zhijixinxi.com">help@zhijixinxi.com</a></div>
         <div class="d">使用问题与合作咨询</div>
       </div>
-      <div>
+      <div class="contact-card">
         <span class="k">在 线 客 服</span>
-        <div class="v">网页端内联系</div>
+        <div class="v"><a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端内联系</a></div>
         <div class="d">打开来发信网页端，即可联系在线客服</div>
       </div>
     </div>
@@ -199,20 +240,62 @@
     <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; <a href="/client-registry.html">客户端登记</a> &nbsp;·&nbsp; Skill v6.1.51 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 </div>
+
+<dialog class="info-modal" id="sourceModal" aria-labelledby="sourceModalTitle">
+  <div class="im-head">
+    <h3 id="sourceModalTitle">来源与安装确认说明</h3>
+    <button class="im-close" type="button" aria-label="关闭弹窗" onclick="this.closest('dialog').close()">×</button>
+  </div>
+  <div class="im-body">
+    <div class="im-item">
+      <strong>正式来源与单文件公开源码</strong>
+      来发信官方 Agent 技能本体与接入站源码统一托管并分发自官方 GitHub 公开仓库（<code>tony-apan/laifaxin-agent</code>）。核心是单文件 Python 客户端（<code>scripts/laifaxin.py</code>），仅使用 Python 标准库，不额外捆绑其他软件；所有文件均可在 GitHub 公开仓库逐文件查阅核对，也可对照 <a href="/client-registry.html">客户端登记页</a> 核对 SHA-256。
+    </div>
+    <div class="im-item">
+      <strong>为什么助手可能在安装前停下来请确认？</strong>
+      部分 AI 助手会在安装带本地脚本的技能前停下来请用户确认，这属于助手自带的安全机制，不代表安装异常；确认前可先查阅公开源码或客户端登记页，也可由你决定不安装。
+    </div>
+    <div class="im-item">
+      <strong>官方网页授权边界</strong>
+      连接账号时，打开助手返回的 <code>https://api.laifaxin.com/authorize?user_code=...</code> 官方授权页由本人核对用户码并确认授权，密码与验证码不经过 AI 助手；凭据保存在本机，随时可撤销。
+    </div>
+  </div>
+  <div class="im-foot">
+    <button class="btn" type="button" onclick="this.closest('dialog').close()">知道了</button>
+  </div>
+</dialog>
+
 <script>
-function copyPrompt() {
-  var text = document.getElementById('promptText').innerText;
-  function done() { var tip = document.getElementById('copiedTip'); tip.style.display = 'inline'; setTimeout(function(){ tip.style.display = 'none'; }, 2600); }
+function copyText(id, btn) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var text = el.innerText.trim();
+  function done() {
+    if (btn.id === '' && id === 'promptText') {
+      var tip = document.getElementById('copiedTip');
+      if (tip) { tip.style.display = 'inline'; setTimeout(function(){ tip.style.display = 'none'; }, 2400); }
+    }
+    var old = btn.innerText;
+    btn.innerText = '已复制';
+    btn.classList.add('done');
+    setTimeout(function(){ btn.innerText = old; btn.classList.remove('done'); }, 2200);
+  }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
   } else { fallback(); }
   function fallback() {
     var ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta); ta.select();
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
     try { document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(ta); done();
+    document.body.removeChild(ta);
+    done();
   }
 }
+document.getElementById('sourceModal').addEventListener('click', function(e) {
+  if (e.target === this) this.close();
+});
 </script>
 </body>
 </html>

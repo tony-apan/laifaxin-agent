@@ -7,81 +7,38 @@
 <meta name="description" content="来发信官方技能（laifaxin-agent）的版本记录：当前分发版本 v6.1.51、历史版本 v6.1.28–v6.1.50 说明，以及如何更新与核对版本。">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/assets/logo.png">
-<style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; color:#14273a; background:#f7fafd; line-height:1.7; -webkit-font-smoothing:antialiased; }
-  .wrap { max-width:1020px; margin:0 auto; padding:0 28px; }
-  .topbar { display:flex; justify-content:space-between; align-items:center; padding:22px 0 20px; border-bottom:1px solid #dfe9f2; }
-  .brand { display:flex; align-items:center; gap:11px; font-size:19px; font-weight:700; letter-spacing:.02em; white-space:nowrap; }
-  .brand img { width:30px; height:30px; display:block; }
-  .brand small { font-weight:400; color:#7d9dbd; font-size:13px; letter-spacing:.14em; }
-  .brand .sep { color:#c3dff5; font-weight:300; }
-  .brand .svc { font-size:14px; font-weight:500; color:#4a5a6a; letter-spacing:.08em; }
-  .brand a { color:inherit; text-decoration:none; display:flex; align-items:center; gap:11px; }
-  .nav { display:flex; gap:30px; }
-  .nav a { color:#4a5a6a; text-decoration:none; font-size:14px; white-space:nowrap; }
-  .nav a:hover { color:#1b6de0; }
-  .nav a.on { color:#1b6de0; font-weight:600; }
-  .page-hero { padding:48px 0 40px; border-bottom:1px solid #dfe9f2; }
-  .eyebrow { font-size:13px; letter-spacing:.32em; color:#7d9dbd; margin-bottom:16px; }
-  h1 { font-size:38px; line-height:1.25; font-weight:700; letter-spacing:-.01em; }
-  .page-hero .sub { font-size:17px; color:#4a5a6a; max-width:640px; margin-top:14px; }
-  section { padding:52px 0; border-bottom:1px solid #dfe9f2; }
-  .sec-title { font-size:13px; letter-spacing:.32em; color:#7d9dbd; margin-bottom:34px; }
-  .ver { background:#fff; border:1px solid #dfe9f2; padding:28px 30px; max-width:820px; }
-  .ver .head { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
-  .ver .num { font-size:24px; font-weight:700; }
-  .ver .date { font-size:14px; color:#7d9dbd; }
-  .ver .badge { font-size:12.5px; font-weight:600; color:#fff; background:#1b6de0; padding:2px 10px; border-radius:2px; letter-spacing:.08em; }
-  .ver ul { list-style:none; }
-  .ver li { font-size:15px; color:#4a5a6a; padding:7px 0 7px 20px; position:relative; border-top:1px solid #eef4fa; }
-  .ver li:first-child { border-top:none; }
-  .ver li::before { content:""; position:absolute; left:2px; top:16px; width:6px; height:6px; background:#a8d2f5; border-radius:50%; }
-  .ver li b { color:#14273a; font-weight:600; }
-  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:44px; }
-  .step .num { font-size:44px; font-weight:200; color:#a8d2f5; line-height:1; display:block; margin-bottom:18px; }
-  .step h3 { font-size:18px; font-weight:600; margin-bottom:8px; }
-  .step p { font-size:15px; color:#4a5a6a; }
-  .plain { font-size:15px; color:#4a5a6a; max-width:760px; }
-  .plain a { color:#1b6de0; text-decoration:none; }
-  .plain a:hover { text-decoration:underline; }
-  .plain + .plain { margin-top:10px; }
-  footer { padding:34px 0 44px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#93a9bd; }
-  footer a { color:#7d9dbd; text-decoration:none; }
-  footer a:hover { color:#1b6de0; }
-  @media (max-width:760px) {
-    h1 { font-size:30px; }
-    .page-hero { padding:36px 0 30px; }
-    section { padding:40px 0; }
-    .topbar { flex-wrap:wrap; row-gap:12px; }
-    .nav { width:100%; gap:22px; flex-wrap:wrap; }
-    .brand .svc, .brand .sep { display:none; }
-    .steps { grid-template-columns:1fr; gap:34px; }
-    .ver { padding:22px; }
-  }
-</style>
+<link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="topbar">
+<header class="topbar">
+  <div class="topbar-in">
     <div class="brand"><a href="/"><img src="/assets/logo.png" alt="来发信标志">来发信<small>LAIFAXIN</small><span class="sep">|</span><span class="svc">开放服务</span></a></div>
-    <div class="nav">
+    <nav class="nav" aria-label="主导航">
+      <a href="/">首页</a>
       <a href="/features.html">功能</a>
       <a href="/versions.html" class="on">版本</a>
-      <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a>
-      <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a>
-      <a href="/#contact">联系我们</a>
-    </div>
+      <a href="/client-registry.html">客户端登记</a>
+      <div class="nav-ext">
+        <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a>
+        <a class="gh" href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </nav>
   </div>
+</header>
 
+<div class="wrap">
   <div class="page-hero">
     <div class="eyebrow">版 本 记 录</div>
     <h1>版本与更新</h1>
     <p class="sub">这里记录本包（laifaxin-agent）每个公开发布的版本变更。如需了解如何更新与核对本地安装内容，翻到下面有说明。</p>
   </div>
 
-  <section>
-    <div class="ver">
+  <section id="verSection">
+    <div class="ver-list" id="verList">
+    <div class="ver is-current">
       <div class="head">
         <span class="num">v6.1.51</span>
         <span class="badge">当前分发版本</span>
@@ -388,11 +345,20 @@
         <li><b>装好即用。</b>零额外依赖，只需要 Python 3.10 以上；全部源码在 GitHub 公开可查。</li>
       </ul>
     </div>
+    </div>
+    <div class="hist-toggle-wrap" id="histToggleWrap" style="display:none;">
+      <button class="hist-toggle" type="button" id="histToggleBtn" onclick="toggleHistory()"></button>
+    </div>
   </section>
 
   <section>
-    <div class="sec-title">如 何 更 新</div>
-    <div class="steps">
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">如 何 更 新</div>
+        <h2>保持本地与官方仓库一致</h2>
+      </div>
+    </div>
+    <div class="steps" style="grid-template-columns:repeat(2,1fr);">
       <div class="step">
         <span class="num">01</span>
         <h3>重新运行安装命令</h3>
@@ -407,9 +373,18 @@
   </section>
 
   <section>
-    <div class="sec-title">查 看 自 己 的 版 本</div>
-    <p class="plain">本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本。发布记录以本页当前条目 <code>v6.1.51</code> 与 GitHub Release 为准；由于直拉命令未指定版本标签、按默认分支拉取，本地实际所装内容请以实际安装文件与仓库源码对照为准。</p>
-    <p class="plain">每个版本的技能本体源码、完整说明与接入站源码都在 <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub 官方公开仓库（tony-apan/laifaxin-agent）</a>公开，可以自行查阅或审查。</p>
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">查 看 自 己 的 版 本</div>
+        <h2>如何确认与源码核对</h2>
+      </div>
+    </div>
+    <div class="security-card">
+      <div class="security">
+        <p>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本。发布记录以本页当前条目 <code>v6.1.51</code> 与 GitHub Release 为准；由于直拉命令未指定版本标签、按默认分支拉取，本地实际所装内容请以实际安装文件与仓库源码对照为准。</p>
+        <p>每个版本的技能本体源码、完整说明与接入站源码都在 <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub 官方公开仓库（tony-apan/laifaxin-agent）</a>公开，可以自行查阅或审查。</p>
+      </div>
+    </div>
   </section>
 
   <footer>
@@ -417,5 +392,26 @@
     <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; <a href="/client-registry.html">客户端登记</a> &nbsp;·&nbsp; Skill v6.1.51 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 </div>
+<script>
+(function(){
+  var cards = document.querySelectorAll('#verList > .ver');
+  if (cards.length > 3) {
+    for (var i = 3; i < cards.length; i++) cards[i].classList.add('is-collapsed-hidden');
+    var wrap = document.getElementById('histToggleWrap');
+    var btn = document.getElementById('histToggleBtn');
+    wrap.style.display = 'block';
+    btn.textContent = '展开更早版本（共 ' + (cards.length - 3) + ' 个历史记录）';
+  }
+})();
+function toggleHistory() {
+  var cards = document.querySelectorAll('#verList > .ver');
+  var btn = document.getElementById('histToggleBtn');
+  var hidden = document.querySelectorAll('#verList > .ver.is-collapsed-hidden').length > 0;
+  for (var i = 3; i < cards.length; i++) {
+    cards[i].classList.toggle('is-collapsed-hidden', !hidden);
+  }
+  btn.textContent = hidden ? '收起更早版本' : ('展开更早版本（共 ' + (cards.length - 3) + ' 个历史记录）');
+}
+</script>
 </body>
 </html>
