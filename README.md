@@ -1,6 +1,6 @@
 # 来发信-外贸获客与开发信助手
 
-[![版本 v6.1.49](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v6.1.49-1B6DE0?style=flat-square)](https://agent.laifa.xin/versions.html) [![接入站 agent.laifa.xin](https://img.shields.io/badge/%E6%8E%A5%E5%85%A5%E7%AB%99-agent.laifa.xin-1B6DE0?style=flat-square)](https://agent.laifa.xin) [![授权 官方网页](https://img.shields.io/badge/%E6%8E%88%E6%9D%83-%E5%AE%98%E6%96%B9%E7%BD%91%E9%A1%B5-1B6DE0?style=flat-square)](https://agent.laifa.xin/doc/skill-setup.md) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-607D8B?style=flat-square)](#技术资料) [![依赖 零依赖](https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-%E9%9B%B6%E4%BE%9D%E8%B5%96-607D8B?style=flat-square)](#技术资料)
+[![版本 v6.1.50](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v6.1.50-1B6DE0?style=flat-square)](https://agent.laifa.xin/versions.html) [![接入站 agent.laifa.xin](https://img.shields.io/badge/%E6%8E%A5%E5%85%A5%E7%AB%99-agent.laifa.xin-1B6DE0?style=flat-square)](https://agent.laifa.xin) [![授权 官方网页](https://img.shields.io/badge/%E6%8E%88%E6%9D%83-%E5%AE%98%E6%96%B9%E7%BD%91%E9%A1%B5-1B6DE0?style=flat-square)](https://agent.laifa.xin/doc/skill-setup.md) [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-607D8B?style=flat-square)](#技术资料) [![依赖 零依赖](https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-%E9%9B%B6%E4%BE%9D%E8%B5%96-607D8B?style=flat-square)](#技术资料)
 
 让 AI 助手帮你找海外客户、写开发信、发邮件、跟进客户，重复活交给它，每一步由你拍板。把一句话发给你的 AI 助手，它就能在你的来发信账号里开始干活。
 
@@ -57,7 +57,7 @@ npx skills add tony-apan/laifaxin-agent -g -y
 
 **安装命令与版本现状**
 
-本包（`tony-apan/laifaxin-agent`）当前发布版本为 `v6.1.49`，标准安装命令：`npx skills add tony-apan/laifaxin-agent -g -y`（未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化，不再提供独立 zip 压缩包下载；本地实际内容以安装文件为准）；本仓库 GitHub Release（v6.1.28–v6.1.49）仅保留版本变更记录，这些 Release 未上传安装包附件；官方安装方式为上述直拉命令，版本说明见[版本与更新](https://agent.laifa.xin/versions.html)。另注：另一分发包「贸知事技能整仓（`tony-apan/maozhishi-skills`）／来发信获客模块」现行版本为整仓 `1.6.18`／模块 `1.6.16`，归属该另一分发包，不作本包自查依据。
+本包（`tony-apan/laifaxin-agent`）当前发布版本为 `v6.1.50`，标准安装命令：`npx skills add tony-apan/laifaxin-agent -g -y`（未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化，不再提供独立 zip 压缩包下载；本地实际内容以安装文件为准）；本仓库 GitHub Release（v6.1.28–v6.1.50）仅保留版本变更记录，这些 Release 未上传安装包附件；官方安装方式为上述直拉命令，版本说明见[版本与更新](https://agent.laifa.xin/versions.html)。另注：另一分发包「贸知事技能整仓（`tony-apan/maozhishi-skills`）／来发信获客模块」现行版本为整仓 `1.6.18`／模块 `1.6.16`，归属该另一分发包，不作本包自查依据。
 
 **版本与更新**
 
