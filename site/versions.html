@@ -75,7 +75,7 @@
         <li><b>高频 API 实操契约与防错护栏上浮（与 12 线两仓分工对齐）。</b>将原深嵌于 <code>references/api-params.md</code> 的高频主键与字段名隔离（<code>orgName</code>/<code>countryCode</code>、<code>company/save</code> 主键 <code>id</code>、<code>contact/save</code> 主键 <code>cid</code>、<code>step-create</code> 的 <code>senders</code> 传发件人 <code>_id</code>、<code>inference-*</code> 主键 <code>product_id</code>、<code>senderName</code> vs <code>fromName</code>）、<code>verify_status</code> 契约拼写（<code>"unkown"</code>）、<code>/tasks/mass/add</code> <code>timeStart: 0</code> 建即跑护栏与 26 键骨架、AI 库 <code>OPERATORS</code> 与领英 <code>ES_OPERATORS</code> 及地图 8 键 <code>batchBody</code> 对照、AI 推演与产品双写骨架、四路评分分流（含单家 <code>domain-rating-create</code>）、标签与黑名单骨架、自动扣点与每月权益领取（<code>give-get</code> / <code>refine-auto-charge</code>）及跟进计划子列表请求体对照，统一提炼写入 <code>SKILL.md</code> 与 <code>references/workflows.md</code>，减少执行侧漏读与混用。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -89,7 +89,7 @@
         <li><b>补齐云端宿主与 API 域授权入口边界（HB-15）。</b><code>references/connection.md</code> 新增「云端宿主环境（含云端 Muse）」与「授权入口与域名边界」，明确执行环境与 <code>0700</code>/<code>0600</code> 存储核验口径、pending 期间禁重跑非 <code>--resume</code> <code>login</code>、原样使用 CLI 返回的 <code>url</code>（<code>user_code</code> 查询参数，禁手拼 <code>?code=</code>）、严禁已有账号先登 <code>web.laifaxin.com</code>，并标注 L1/L2 冷登录回跳边界与 L3 验证码冷登录实测结果。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -102,7 +102,7 @@
         <li><b>新增单文件客户端官方登记面。</b>仓内登记文件 <code>docs/client-registry.md</code> 与接入站「客户端登记」页同载五项登记值：官方仓库、单文件路径 <code>laifaxin/scripts/laifaxin.py</code>、所绑版本、本版该文件的 SHA-256 与字节数，两面同源同值；登记值随每版发布按当版文件实算更新，并由发布收尾校验按 GitHub Release 记录指向的提交机器核对。登记只记录指定发布版本的官方校验值，不单独证明本地所装版本，核对方法见登记页说明。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -115,7 +115,7 @@
         <li><b>安装口径自查与连接文档修订。</b>以用户环境实跑成功的命令为唯一基准全仓核对安装口径：用户面材料（首页示例框、安装说明、README、本页各条）中的安装命令均为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>、逐字一致，经全仓自查，用户面材料中已无早期站点地址形式安装命令的残留；zip 与发现索引等已退役分发路径在内部文档与工具中的引用一并清理（<code>RELEASING.md</code> 改记为已下线历史，三个退役工具脚本封存）。安装说明中原「安装被拒绝的情况」一节改写为面向用户的分诊事实（按拒绝提示分诊：网络权限类先核对宿主权限设置，文件内容安全类先审阅公开源码，并分别指向救援指南与客服），不再对助手的检查结论作评判性表述。<code>references/connection.md</code> 新增「Muse 桌面应用环境」一节，写明该宿主的权限前提、安装与连接路径及被拦时的分诊。发布 SOP 同步新增检查项：官方安装命令进入材料前必须先在干净目录实跑验证命令形式，本版刊载命令已经此实跑（退出码 0、技能落盘新增）。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -128,7 +128,7 @@
         <li><b>参数索引表全量实测回写。</b><code>references/api-params.md</code> 按 417 个接口逐项对账、其中 367 条真实调用的实测结果整表回写：实测成功 322 条、预期业务拒绝（结论有效）28 条、网页专属通道不可达 13 条、服务端错误 3 条、参数层未完成 1 条、未测 50 条（逐条显名原因）；证据标注统一为实测／后端契约／前端契约三级，行为与旧记载冲突处以实测为准修订（如群发任务建即跑、系统通道对中国地区收件人禁发、定时草稿的状态落库缺陷定位），并删除前端代码大段摘录瘦身。<code>references/workflows.md</code> 与参数表第十九章同步补入定时邮件路径引导：定时邮件经 <code>sendmail-add</code> 定时形态建立，<code>mail-save</code> 带 <code>timeStart</code> 的草稿不会到点发出。另：<code>/mailbox/attachment-preview</code> 已自参数表移除（目录仍含此路径，表内留移除注记）。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -141,7 +141,7 @@
         <li><b>反馈通道改三级链。</b><code>references/feedback.md</code> 反馈流程重排：先备一份脱敏问题摘要供三级共用；能以本人 GitHub 账号打开提单页并提交的走 GitHub 预填提单（绑了但不愿在公开仓库露出的走邮件），未绑定 GitHub 的直接发邮件至 <code>help@zhijixinxi.com</code>（任意可用邮箱即可），邮件也发不出时引导联系官方客服（<code>web.laifaxin.com</code> 或客服电话 <code>17091913071</code>）并把摘要直接交给客服。三级逐级降级、只走最终成功的那一级、不重复提交。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -155,7 +155,7 @@
         <li><b>API 参数索引表全量齐备：417/417。</b><code>references/api-params.md</code> 补入第三十一至三十三章（企业组织与额度、跟进记录、数据报表，共 46 个接口）与第三十七章补遗（公司导入通用文件接口与附件选项 3 个接口），全表三十七章与随包接口目录逐个点名对账完毕、缺失为零：每项规则标注契约出处与实测依据，未核实项显名标为待核。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -169,7 +169,7 @@
         <li><b>API 参数索引表补入第三十四至三十六章。</b><code>references/api-params.md</code> 新增站内通知与后台任务、云端数据与域名工具、优惠券与通用工具三章，共 24 个接口：每项规则标注契约出处与实测依据，未核实项显名标为待核；云端分页的客户端处理规则、翻译分片的客户端截取口径已按实现逐项写明。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -183,7 +183,7 @@
         <li><b>API 参数索引表补入第二十三至二十七章，全表三十六章齐备在即。</b><code>references/api-params.md</code> 新增个人中心（产品档案与 AI 推演、发送时段计划）、推广合伙人与成长任务、权益与计费（权益数据、支付订单与赠送领取）、消费明细（账单流水、点数桶与余额）五章，共 41 个接口：每项规则标注契约出处与实测依据，未核实项显名标为待核；产品档案主键的条件附入口径、权益数据的实测键集合差异已逐项写明。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -197,7 +197,7 @@
         <li><b>API 参数索引表扩至三十章。</b><code>references/api-params.md</code> 新增跟进计划（计划与步骤编排、计划内联系人与发送记录、统计报告）、群发任务（任务列表与状态、草稿组包与提交白名单、发送统计）、营销工具（邮件模板步骤、追踪统计与导出、线索导入与营销序列）三章：每项规则标注契约出处与实测依据，未核实项显名标为待核；群发提交的 26 键白名单与预计发送量口径已按客户端实现逐项写明。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -211,7 +211,7 @@
         <li><b>API 参数索引表扩至二十二章。</b><code>references/api-params.md</code> 新增账号与工作区（成员与权限、额度与计费、工作区管理）、用户登录注册与重置（密码与验证码登录、微信扫码、邀请与找回）、第三方授权（设备码授权与授权记录管理）三章：每项规则标注契约出处与实测依据，未核实项显名标为待核；登录与授权的会话失效判定口径（HTTP 状态码与信封两层）已按客户端实现逐项写明。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -225,7 +225,7 @@
         <li><b>API 参数索引表扩至十九章。</b><code>references/api-params.md</code> 新增邮箱资源与内容管理其余接口（模板与短语、签名、附件库、目录管理、发信域名与账号绑定）、邮件收发与收件箱管理其余接口（邮件列表与筛选、已发送／回收站、追踪与归类、历史与导出）两章：每项规则标注契约出处与实测依据，未核实项显名标为待核；模板列表、签名列表与邮件列表的关键校验行为已经实测确认，列表返回行的主键归一方式按客户端实现逐类写明。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -239,7 +239,7 @@
         <li><b>API 参数索引表扩至十七章。</b><code>references/api-params.md</code> 新增企业库其余接口（按名称解析公司、发起评分与保存联系人、批量搜索任务管理）、线索（客户保存记录、单公司背调邮箱、批量 AI 评分任务与结果）、搜索其余接口（领英公司评分与保存、谷歌地图云端数据批量操作、AI 评分报告）三章：每项规则标注契约出处与实测依据，未核实项显名标为待核；批量搜索与评分任务列表的关键行为已经实测确认，实测返回的字段集合与契约声明的差异逐项写明。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -253,7 +253,7 @@
         <li><b>API 参数索引表扩至十四章。</b><code>references/api-params.md</code> 新增联系人其余接口（列表与单条详情、批量操作、导出与导入历史、回收站、标签管理）、字段（字段字典、列与表单配置、自定义字段维护）、视图（视图管理与筛选字段）三章：每项规则标注契约出处与实测依据，未核实项显名标为待核；其中字段部分把系统内置字段与用户自定义字段的区分口径、当前账号样本边界分别写明，视图与字段字典的关键行为已经实测确认。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -267,7 +267,7 @@
         <li><b>API 参数索引表再扩四章。</b><code>references/api-params.md</code> 扩至十一章，新增发信（写信提交与发送状态、发件人配置、自有邮箱账号配置面）、邮箱验证（批量验证接口与六种验证结果口径，含 <code>unkown</code> 的原始拼写与已定版业务口径「只有 invalid 不发、unkown 可发」的依据边界）、联系人新建（单条新建与文件导入）、黑名单（全局域名／邮箱黑名单与各业务面拉黑）四章：每项规则标注契约出处与实测依据，未核实项显名标为待核；发信收件人地址格式、验证结果回写、导入链路等关键行为已经实测确认。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.50</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.50 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
@@ -281,7 +281,7 @@
         <li><b>新增 API 参数索引表。</b>包内新增 <code>references/api-params.md</code>，首表覆盖企业搜索接口 <code>POST /refine/company-list</code> 的筛选算子全表、取值方式与正反示例：哪些算子可用、值放在 <code>values</code> 还是 <code>value</code>、后端不识别的算子会被静默丢弃等规则逐项标注契约出处与实测依据，未核实项显名标为待核。拼筛选参数前先查此表，可避免算子写错导致筛选条件被静默丢弃。</li>
         <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>（安装来发信官方 Agent 技能本体，含 <code>scripts/laifaxin.py</code> 客户端与授权工具），不再提供 zip 压缩包下载。</li>
         <li><b>滚动直拉分发说明。</b>上述安装命令未指定版本标签，按仓库默认分支内容安装，安装结果可能随仓库更新而变化。本页与 GitHub Release 中的版本号用于标识发布记录；它们不单独证明本地安装内容对应某个发布版本。本地实际内容以安装文件为准。</li>
-        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.36</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>1.6.18</code>／模块 <code>1.6.16</code>，该编号归属另一分发包，不作为本包自查依据。</li>
+        <li><b>版本自查口径。</b>本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本；当前发布版本以本页 <code>v6.1.36</code> 条目与 GitHub Release 记录为准，本地所装内容以实际安装文件为准。另注：另一分发包「贸知事技能整仓（<code>tony-apan/maozhishi-skills</code>）／来发信获客模块」的现行版本为整仓 <code>2.0.7</code>／模块 <code>1.7.6</code>，该编号归属另一分发包，不作为本包自查依据。</li>
         <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.36 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
       </ul>
     </div>
