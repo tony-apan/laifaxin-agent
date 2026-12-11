@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Offline table-driven unit tests for laifaxin.py endpoint-scoped guardrails."""
+import gzip
+import http.server
 import importlib.util
+import threading
 import time
+import types
 import unittest
 from pathlib import Path
 
@@ -112,6 +116,181 @@ class GuardrailsOfflineTests(unittest.TestCase):
             )
         with self.assertRaises(lfx.SkillError):
             self.client.prepare("/refine/company-list", {"pageSize": 500})
+
+    def test_filters_field_key_rejected_globally(self):
+        for ep in ("/refine/company-list", "/contacts/contacts/show", "/search/linkedin-company-v2-list"):
+            for cond in (
+                {"field": "country_code", "operator": "exclude", "values": ["CN"]},
+                {"field": "country_code", "property": "country_code", "operator": "exclude", "values": ["CN"], "valueType": "select"},
+            ):
+                with self.subTest(endpoint=ep, mixed=("property" in cond)):
+                    with self.assertRaises(lfx.SkillError) as ctx:
+                        self.client.prepare(ep, {"filters": [cond]})
+                    self.assertIn("property", str(ctx.exception))
+
+    def test_inference_product_save_requires_zh_and_desc(self):
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/profile/inference-product-save", {"product_id": "p1", "product_exclusions": "retail"})
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/profile/inference-product-save", {"product_id": "p1", "product_zh": "杯", "product_desc_zh": "  "})
+        _, prepared, _ = self.client.prepare(
+            "/profile/inference-product-save",
+            {"product_id": "p1", "product_zh": "保温杯", "product_desc_zh": "双层真空不锈钢保温杯"},
+        )
+        self.assertEqual(prepared["product_zh"], "保温杯")
+
+    def test_blacklist_domains_rejects_domain_or_email_string(self):
+        for ep in ("/contacts/black/domains-update", "/contacts/black/domains-delete"):
+            with self.subTest(endpoint=ep):
+                with self.assertRaises(lfx.SkillError) as ctx:
+                    self.client.prepare(ep, {"selectKeys": ["example.com"]})
+                self.assertIn("_id", str(ctx.exception))
+        _, prepared, _ = self.client.prepare(
+            "/contacts/black/domains-update",
+            {"selectKeys": ["6b1b95f64ce9af02c516836a"], "selectOption": "current", "selectTotal": 1, "types": ["send"]},
+        )
+        self.assertEqual(prepared["selectKeys"], ["6b1b95f64ce9af02c516836a"])
+
+    def test_string_types_and_seq_status_pagination(self):
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/tasks/mass-count", {"mode": 1})
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/sequences/sequence-create", {"name": "s1", "channel": 1})
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/sequences/contacts-status-change", {"seqId": "s1", "status": "paused"})
+        _, prepared, hdrs = self.client.prepare(
+            "/sequences/contacts-status-change",
+            {"seqId": "s1", "current": 1, "pageSize": 10, "selectKeys": ["c1"], "selectOption": "current", "selectTotal": 1, "status": "paused"},
+        )
+        self.assertEqual(prepared["current"], 1)
+        self.assertEqual(hdrs.get("Accept-Encoding"), "gzip")
+
+    def test_transport_gzip_and_incomplete_content_length_and_status_expiry(self):
+        orig_transport = lfx.transport
+        try:
+            real_transport = spec.loader
+            # Re-bind original transport from freshly loaded module copy to avoid monkeypatch recursion
+            mod2 = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod2)
+
+            mode = {"kind": "gzip"}
+
+            class Handler(http.server.BaseHTTPRequestHandler):
+                def _handle(self):
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if length:
+                        self.rfile.read(length)
+                    if mode["kind"] == "gzip":
+                        body = gzip.compress(b'{"success":true,"data":{"ok":1}}')
+                        self.send_response(200)
+                        self.send_header("Content-Encoding", "gzip")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                    elif mode["kind"] == "short":
+                        part = b'{"success":true,"data":{"list":['
+                        self.send_response(200)
+                        self.send_header("Content-Length", "8668")
+                        self.end_headers()
+                        self.wfile.write(part)
+                        self.wfile.flush()
+                    elif mode["kind"] == "chunked_short":
+                        # Deliberately announce a 50-byte chunk but close after 12 bytes without terminator
+                        self.wfile.write(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Type: application/json\r\n\r\n32\r\n{\"success\":t")
+                        self.wfile.flush()
+                    elif mode["kind"] == "gzip_big":
+                        big = gzip.compress(b'{"data":"' + (b"x" * 4096) + b'"}')
+                        self.send_response(200)
+                        self.send_header("Content-Encoding", "gzip")
+                        self.send_header("Content-Length", str(len(big)))
+                        self.end_headers()
+                        self.wfile.write(big)
+                        self.wfile.flush()
+                    elif mode["kind"] == "gzip_pair_big":
+                        pair = gzip.compress(b"{}") + gzip.compress(b" " * 4096)
+                        self.send_response(200)
+                        self.send_header("Content-Encoding", "gzip")
+                        self.send_header("Content-Length", str(len(pair)))
+                        self.end_headers()
+                        self.wfile.write(pair)
+                        self.wfile.flush()
+                    elif mode["kind"] == "gzip_pair_ok":
+                        pair = gzip.compress(b'{"success":true,') + gzip.compress(b'"data":{"ok":2}}')
+                        self.send_response(200)
+                        self.send_header("Content-Encoding", "gzip")
+                        self.send_header("Content-Length", str(len(pair)))
+                        self.end_headers()
+                        self.wfile.write(pair)
+                        self.wfile.flush()
+
+                do_POST = _handle
+                do_GET = _handle
+
+                def log_message(self, format, *args):
+                    pass
+
+            srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                port = srv.server_address[1]
+                cfg = {
+                    "base_url": f"http://127.0.0.1:{port}/api",
+                    "host": f"127.0.0.1:{port}",
+                    "token": "tok_test",
+                    "org_id": "org_1",
+                    "auth_method": "browser",
+                    "authorized_workspace": "org_1",
+                    "expires_at": time.time() + 3600,
+                }
+                c = mod2.Client(cfg, timeout=5)
+                resp = c.request("/account/current", {})
+                self.assertEqual(resp["data"]["ok"], 1)
+
+                orig_load = mod2.load_profile
+                mod2.load_profile = lambda name: cfg
+                try:
+                    st_out = mod2.run(types.SimpleNamespace(command="status", profile="default", timeout=5))
+                    self.assertEqual(st_out["authorized_workspace"], "org_1")
+                    self.assertEqual(st_out["expires_at"], cfg["expires_at"])
+                finally:
+                    mod2.load_profile = orig_load
+
+                mode["kind"] = "short"
+                with self.assertRaises(mod2.SkillError) as ctx:
+                    c.request("/refine/company-list", {})
+                self.assertEqual(ctx.exception.details["code"], "incomplete_read")
+                self.assertEqual(ctx.exception.details["declared_content_length"], 8668)
+                self.assertTrue(ctx.exception.uncertain)
+
+                mode["kind"] = "chunked_short"
+                with self.assertRaises(mod2.SkillError) as ctx2:
+                    c.request("/refine/company-list", {})
+                self.assertEqual(ctx2.exception.details["code"], "incomplete_read")
+                self.assertTrue(ctx2.exception.uncertain)
+
+                mode["kind"] = "gzip_big"
+                orig_max = mod2.MAX_RESPONSE
+                mod2.MAX_RESPONSE = 1024
+                try:
+                    with self.assertRaises(mod2.SkillError) as ctx3:
+                        c.request("/refine/company-list", {})
+                    self.assertIn("32MB", str(ctx3.exception))
+                    mode["kind"] = "gzip_pair_big"
+                    with self.assertRaises(mod2.SkillError) as ctx4:
+                        c.request("/refine/company-list", {})
+                    self.assertIn("32MB", str(ctx4.exception))
+                finally:
+                    mod2.MAX_RESPONSE = orig_max
+
+                mode["kind"] = "gzip_pair_ok"
+                resp2 = c.request("/account/current", {})
+                self.assertEqual(resp2["data"]["ok"], 2)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+        finally:
+            lfx.transport = orig_transport
 
 
 if __name__ == "__main__":

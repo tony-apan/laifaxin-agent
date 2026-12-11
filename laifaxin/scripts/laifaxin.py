@@ -4,6 +4,7 @@ import argparse
 import base64
 import email.utils
 import getpass
+import gzip
 import hashlib
 import hmac
 import http.client
@@ -21,6 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+import zlib
 
 SKILL = Path(__file__).resolve().parents[1]
 DEFAULT_BASE_URL = "https://api.laifaxin.com/api"
@@ -151,20 +153,93 @@ def transport(url, payload, headers, method="POST", timeout=30, response_headers
     handlers = [NoRedirect()]
     if urllib.parse.urlsplit(url).hostname in LOOPBACK_HOSTS:
         handlers.append(urllib.request.ProxyHandler({}))
+    resp_hdrs = {}
     try:
         try:
             response = urllib.request.build_opener(*handlers).open(request, timeout=timeout)
         except urllib.error.HTTPError as error:
             response = error
         with response:
+            resp_hdrs = {key.lower(): value for key, value in response.headers.items()}
             if response_headers is not None:
-                response_headers.update({key.lower(): value for key, value in response.headers.items()})
-            data, status_code = response.read(MAX_RESPONSE + 1), response.code
+                response_headers.update(resp_hdrs)
+            status_code = response.code
+            chunks = []
+            total_read = 0
+            while True:
+                chunk = response.read(65536)
+                if not chunk:
+                    break
+                total_read += len(chunk)
+                if total_read > MAX_RESPONSE:
+                    raise SkillError("响应超过 32MB，请缩小查询范围。", uncertain=method != "GET")
+                chunks.append(chunk)
+            data = b"".join(chunks)
+    except SkillError:
+        raise
+    except http.client.IncompleteRead as error:
+        raise SkillError(
+            "响应流提前中断（chunked 流未接收完整）；若本次为写操作请先只读核对，勿直接重发。",
+            details={
+                "code": "incomplete_read",
+                "partial_bytes": len(getattr(error, "partial", b"") or b""),
+                "expected_bytes": getattr(error, "expected", None),
+            },
+            uncertain=True,
+        ) from error
     except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError) as error:
         raise SkillError("网络请求未能确认结果；写操作可能已到达服务器，请查询结果后再决定是否重试。",
                          details={"code": "network_error"}, uncertain=True) from error
-    if len(data) > MAX_RESPONSE:
-        raise SkillError("响应超过 32MB，请缩小查询范围。", uncertain=method != "GET")
+    if method != "HEAD" and "chunked" not in resp_hdrs.get("transfer-encoding", "").lower():
+        cl_raw = resp_hdrs.get("content-length")
+        if isinstance(cl_raw, str) and cl_raw.strip().isdigit():
+            expected_cl = int(cl_raw.strip())
+            if len(data) < expected_cl:
+                raise SkillError(
+                    "响应流提前中断（实际字节少于 Content-Length）；若本次为写操作请先只读核对，勿直接重发。",
+                    details={
+                        "code": "incomplete_read",
+                        "http_status": status_code,
+                        "declared_content_length": expected_cl,
+                        "body_bytes": len(data),
+                    },
+                    uncertain=True,
+                )
+    if data and "gzip" in resp_hdrs.get("content-encoding", "").lower():
+        try:
+            remaining = data
+            out_parts = []
+            decompressed_total = 0
+            while remaining:
+                decomp = zlib.decompressobj(16 + zlib.MAX_WBITS)
+                pos = 0
+                while pos < len(remaining) and not decomp.eof:
+                    piece = remaining[pos : pos + 65536]
+                    pos += len(piece)
+                    chunk = decomp.decompress(piece, MAX_RESPONSE + 1 - decompressed_total)
+                    if chunk:
+                        decompressed_total += len(chunk)
+                        out_parts.append(chunk)
+                    if decompressed_total > MAX_RESPONSE or decomp.unconsumed_tail:
+                        raise SkillError("响应超过 32MB，请缩小查询范围。", uncertain=method != "GET")
+                tail = decomp.flush()
+                if tail:
+                    decompressed_total += len(tail)
+                    out_parts.append(tail)
+                if decompressed_total > MAX_RESPONSE:
+                    raise SkillError("响应超过 32MB，请缩小查询范围。", uncertain=method != "GET")
+                if not decomp.eof:
+                    raise zlib.error("truncated gzip stream")
+                remaining = decomp.unused_data + remaining[pos:]
+            data = b"".join(out_parts)
+        except SkillError:
+            raise
+        except (OSError, EOFError, zlib.error) as error:
+            raise SkillError(
+                "响应解压失败（gzip 流可能截断或损坏）；若本次为写操作请先只读核对，勿直接重发。",
+                details={"code": "incomplete_read", "http_status": status_code, "body_bytes": len(data)},
+                uncertain=True,
+            ) from error
     return status_code, data
 
 
@@ -487,7 +562,7 @@ class Client:
             raise SkillError("请求体必须是 JSON 对象。")
         if authenticated and not self.config.get("token"):
             raise SkillError("未登录；请在用户本机完成登录。")
-        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        headers = {"Content-Type": "application/json", "Accept": "application/json", "Accept-Encoding": "gzip"}
         if authenticated:
             if self.config.get("auth_method") == "browser":
                 if time.time() >= self.config.get("expires_at", 0):
@@ -614,8 +689,12 @@ def valid_single_mail_address(raw):
 
 
 def validate_sensitive_body(endpoint, body):
+    filters = body.get("filters")
+    if isinstance(filters, list):
+        for item in filters:
+            if isinstance(item, dict) and "field" in item:
+                raise SkillError("filters 条件严禁使用 field（应改用 property；即使与 property 混传也会被拦截），传 field 会被服务端静默忽略导致筛选失效。")
     if endpoint == "/refine/company-list":
-        filters = body.get("filters")
         if isinstance(filters, list):
             for item in filters:
                 if isinstance(item, dict) and item.get("property") == "company_code":
@@ -623,6 +702,33 @@ def validate_sensitive_body(endpoint, body):
                         "/refine/company-list 不支持筛选字段 company_code，请改用 country_code（按国家/地区筛选）；"
                         "若需按领英公司码筛选请使用领英接口。"
                     )
+    if endpoint == "/profile/inference-product-save":
+        for req_key in ("product_zh", "product_desc_zh"):
+            val = body.get(req_key)
+            if not isinstance(val, str) or not val.strip():
+                raise SkillError(
+                    "/profile/inference-product-save 服务端强制要求非空 product_zh 与 product_desc_zh，"
+                    "可先调 /profile/inference-product-details 读取后再保存。"
+                )
+    if endpoint in {"/contacts/black/domains-update", "/contacts/black/domains-delete"}:
+        select_keys = body.get("selectKeys")
+        if isinstance(select_keys, list):
+            for key in select_keys:
+                if isinstance(key, str) and ("." in key or "@" in key):
+                    raise SkillError(
+                        "黑名单批量改删的 selectKeys 必须传记录 _id（从 /contacts/black/domains-list 获取），"
+                        "传域名或邮箱字符串会触发服务端 500。"
+                    )
+    if endpoint == "/tasks/mass-count":
+        if "mode" in body and not isinstance(body["mode"], str):
+            raise SkillError("/tasks/mass-count 的 mode 必须是字符串（如 'view' 或 'filter'），不能传数字。")
+    if endpoint == "/sequences/sequence-create":
+        if "channel" in body and not isinstance(body["channel"], str):
+            raise SkillError("/sequences/sequence-create 的 channel 必须是字符串（'system' 或 'self'），不能传数字。")
+    if endpoint == "/sequences/contacts-status-change":
+        cur, psize = body.get("current"), body.get("pageSize")
+        if type(cur) is not int or cur < 1 or type(psize) is not int or not 1 <= psize <= 100:
+            raise SkillError("/sequences/contacts-status-change 必须包含整数分页参数 current（>=1）与 pageSize（1–100），否则服务端返回 422。")
     if endpoint == "/tasks/mass/add":
         if not isinstance(body.get("sendAtOnce"), bool):
             raise SkillError("/tasks/mass/add 需要显式布尔值 sendAtOnce，区分立即群发和定时群发。")
@@ -1071,8 +1177,19 @@ def run(args):
     if args.command == "logout":
         return disconnect(args, config)
     if args.command == "status":
-        return {"profile": args.profile, "base_url": config["base_url"], "host": config["host"],
-                "workspace": config.get("org_id"), "account": client.request("/account/current", {}).get("data")}
+        status_out = {
+            "profile": args.profile,
+            "base_url": config["base_url"],
+            "host": config["host"],
+            "workspace": config.get("org_id"),
+            "auth_method": config.get("auth_method"),
+            "account": client.request("/account/current", {}).get("data"),
+        }
+        if config.get("authorized_workspace") is not None:
+            status_out["authorized_workspace"] = config.get("authorized_workspace")
+        if config.get("expires_at") is not None:
+            status_out["expires_at"] = config.get("expires_at")
+        return status_out
     if args.command == "workspaces":
         return client.request("/enterprise/my-organies", {})
     if args.command == "workspace":

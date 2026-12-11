@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>版本 — 来发信-外贸获客与开发信助手</title>
-<meta name="description" content="来发信官方技能（laifaxin-agent）的版本记录：当前分发版本 v6.1.50、历史版本 v6.1.28–v6.1.36 说明，以及如何更新与核对版本。">
+<meta name="description" content="来发信官方技能（laifaxin-agent）的版本记录：当前分发版本 v6.1.51、历史版本 v6.1.28–v6.1.50 说明，以及如何更新与核对版本。">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/assets/logo.png">
 <style>
@@ -83,8 +83,22 @@
   <section>
     <div class="ver">
       <div class="head">
-        <span class="num">v6.1.50</span>
+        <span class="num">v6.1.51</span>
         <span class="badge">当前分发版本</span>
+        <span class="date">2026 年 12 月发布</span>
+      </div>
+      <ul>
+        <li><b>传输层加固与响应截断防护。</b><code>scripts/laifaxin.py</code> 改用分块读取并在未分块响应下严格校验 <code>Content-Length</code> 完整到达（防提前断流被静默吞成半截 JSON），同时默认启用标准库 <code>gzip</code> 协商与解压；<code>status</code> 子命令补齐返回 <code>auth_method</code>、<code>authorized_workspace</code> 与 OAuth <code>expires_at</code>（不再与会员 <code>vipTime</code> 混淆）。</li>
+        <li><b>新增经实测锁定的客户端防呆护栏与离线单测。</b>全局拦截 <code>filters[].field</code>（提示改用 <code>property</code>，避免 CN/地区排除被服务端静默忽略）、<code>/profile/inference-product-save</code> 强制校验非空 <code>product_zh</code> 与 <code>product_desc_zh</code>、<code>/contacts/black/domains-update|delete</code> 拦截误传域名（须传记录 <code>_id</code>）、<code>/tasks/mass-count</code> 与 <code>/sequences/sequence-create</code> 强制字符串类型，以及 <code>/sequences/contacts-status-change</code> 强制整数 <code>current</code>/<code>pageSize</code>；<code>tools/test-guardrails.py</code> 扩充至 10 项离线用例。</li>
+        <li><b>同步实测契约至 <code>SKILL.md</code> 与 <code>references/workflows.md</code>。</b>纠正 <code>/mails/mails-list</code> <code>filter.parent</code> 须传空串 <code>""</code>（防 524 超时与跨箱混出）、补齐新号直接从 <code>/mailbox/sender-list</code>（<code>{"current":1,...}</code>）取 <code>name</code>/<code>_id</code>、隔离两套产品 ID（档案 <code>id</code> vs 推演 <code>product_id</code>）、写明 <code>/refine/company-rating</code> 先扣 <code>costCount</code> 后通过 <code>returnCount</code> 退还排除数、明确 <code>/account/current.creditCount</code>（总点）与 <code>give-status</code>（月赠桶）分工，并补齐 <code>MailScope</code> 拉黑与逐人停序列配方。</li>
+        <li><b>统一通过官方本仓分发。</b>现行唯一安装与更新命令为 <code>npx skills add tony-apan/laifaxin-agent -g -y</code>，不再提供 zip 压缩包下载。</li>
+        <li><b>版本自查口径。</b>当前发布版本以本页 <code>v6.1.51</code> 条目与 GitHub Release 记录为准，<code>laifaxin/scripts/laifaxin.py</code> 校验值见 <a href="/client-registry.html">客户端登记</a>。</li>
+        <li><b>历史 Release 资产说明。</b><code>tony-apan/laifaxin-agent</code> 仓库 v6.1.28 至 v6.1.51 的 GitHub Release 仅保留版本变更记录；这些 Release 未上传安装包附件；官方安装方式为上述直拉命令。</li>
+      </ul>
+    </div>
+    <div class="ver">
+      <div class="head">
+        <span class="num">v6.1.50</span>
         <span class="date">2026 年 12 月发布</span>
       </div>
       <ul>
@@ -394,13 +408,13 @@
 
   <section>
     <div class="sec-title">查 看 自 己 的 版 本</div>
-    <p class="plain">本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本。发布记录以本页当前条目 <code>v6.1.50</code> 与 GitHub Release 为准；由于直拉命令未指定版本标签、按默认分支拉取，本地实际所装内容请以实际安装文件与仓库源码对照为准。</p>
+    <p class="plain">本包未提供可用于识别本包发布版本的包内版本字段，不能通过读取 <code>SKILL.md</code> 或接口目录中的版本字段确认所装发布版本。发布记录以本页当前条目 <code>v6.1.51</code> 与 GitHub Release 为准；由于直拉命令未指定版本标签、按默认分支拉取，本地实际所装内容请以实际安装文件与仓库源码对照为准。</p>
     <p class="plain">每个版本的技能本体源码、完整说明与接入站源码都在 <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub 官方公开仓库（tony-apan/laifaxin-agent）</a>公开，可以自行查阅或审查。</p>
   </section>
 
   <footer>
     <span>来发信 Laifaxin · 开放服务</span>
-    <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; <a href="/client-registry.html">客户端登记</a> &nbsp;·&nbsp; Skill v6.1.50 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
+    <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; <a href="/client-registry.html">客户端登记</a> &nbsp;·&nbsp; Skill v6.1.51 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 </div>
 </body>
