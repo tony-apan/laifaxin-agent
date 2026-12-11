@@ -719,6 +719,25 @@ def validate_sensitive_body(endpoint, body):
                         "黑名单批量改删的 selectKeys 必须传记录 _id（从 /contacts/black/domains-list 获取），"
                         "传域名或邮箱字符串会触发服务端 500。"
                     )
+    if endpoint == "/contacts/black/domain-save":
+        rec_id = body.get("_id")
+        if not isinstance(rec_id, str) or not rec_id.strip():
+            raise SkillError(
+                "/contacts/black/domain-save 仅用于按 _id 修改既有黑名单记录（缺 _id 会静默返回 success=true 但不建行）；"
+                "新增域名/邮箱黑名单请改用 /contacts/black/domains-save（传 domains 数组）。"
+            )
+    if endpoint == "/mails/mails-address-black":
+        bad_keys = [k for k in ("front", "selectAll", "selectTotal") if k in body]
+        if bad_keys:
+            raise SkillError(
+                f"/mails/mails-address-black 必须使用 MailScope（ids/filter/owners/selectOption + blackAction/blackTypes/blackComment），"
+                f"不得传入非契约字段 {', '.join(bad_keys)}。"
+            )
+        if body.get("blackAction") not in {"add", "delete"}:
+            raise SkillError("/mails/mails-address-black 的 blackAction 必须为 'add' 或 'delete'。")
+        ids = body.get("ids")
+        if not isinstance(ids, list) or not ids or any(not isinstance(x, str) or not x.strip() for x in ids):
+            raise SkillError("/mails/mails-address-black 必须传入非空字符串列表 ids（来自 /mails/mails-list）。")
     if endpoint == "/tasks/mass-count":
         if "mode" in body and not isinstance(body["mode"], str):
             raise SkillError("/tasks/mass-count 的 mode 必须是字符串（如 'view' 或 'filter'），不能传数字。")

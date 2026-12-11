@@ -292,6 +292,47 @@ class GuardrailsOfflineTests(unittest.TestCase):
         finally:
             lfx.transport = orig_transport
 
+    def test_black_domain_save_requires_id(self):
+        for bad in (
+            {"domain": "example.com", "types": ["send"], "comment": ""},
+            {"_id": "", "domain": "example.com", "types": ["send"], "comment": ""},
+            {"_id": "   ", "domain": "example.com", "types": ["send"], "comment": ""},
+            {"_id": 123, "domain": "example.com", "types": ["send"], "comment": ""},
+        ):
+            with self.subTest(body=bad):
+                with self.assertRaises(lfx.SkillError) as ctx:
+                    self.client.prepare("/contacts/black/domain-save", bad)
+                self.assertIn("_id", str(ctx.exception))
+        _, prepared, _ = self.client.prepare(
+            "/contacts/black/domain-save",
+            {"_id": "68b674def1c8640602cdb076", "domain": "example.com", "types": ["send"], "comment": ""},
+        )
+        self.assertEqual(prepared["_id"], "68b674def1c8640602cdb076")
+
+    def test_mails_address_black_mailscope_guardrail(self):
+        base = {
+            "ids": ["m1"],
+            "filter": {"maid": "system", "parent": "", "boxName": "INBOX"},
+            "owners": [],
+            "selectOption": "current",
+            "blackAction": "add",
+            "blackTypes": ["send"],
+            "blackComment": "",
+        }
+        for bad_key in ("front", "selectAll", "selectTotal"):
+            bad = {**base, bad_key: True if bad_key == "selectAll" else 1}
+            with self.subTest(bad_key=bad_key):
+                with self.assertRaises(lfx.SkillError) as ctx:
+                    self.client.prepare("/mails/mails-address-black", bad)
+                self.assertIn("MailScope", str(ctx.exception))
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/mails/mails-address-black", {**base, "blackAction": "remove"})
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/mails/mails-address-black", {**base, "ids": []})
+        _, prepared, _ = self.client.prepare("/mails/mails-address-black", base)
+        self.assertEqual(prepared["blackAction"], "add")
+        self.assertEqual(prepared["ids"], ["m1"])
+
 
 if __name__ == "__main__":
     unittest.main()
