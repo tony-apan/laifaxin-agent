@@ -703,11 +703,11 @@ def validate_sensitive_body(endpoint, body):
                         "若需按领英公司码筛选请使用领英接口。"
                     )
     if endpoint == "/profile/inference-product-save":
-        for req_key in ("product_zh", "product_desc_zh"):
+        for req_key in ("product_zh", "product_en", "product_desc_zh"):
             val = body.get(req_key)
             if not isinstance(val, str) or not val.strip():
                 raise SkillError(
-                    "/profile/inference-product-save 服务端强制要求非空 product_zh 与 product_desc_zh，"
+                    "/profile/inference-product-save 服务端强制要求非空 product_zh、product_en 与 product_desc_zh，"
                     "可先调 /profile/inference-product-details 读取后再保存。"
                 )
     if endpoint in {"/contacts/black/domains-update", "/contacts/black/domains-delete"}:

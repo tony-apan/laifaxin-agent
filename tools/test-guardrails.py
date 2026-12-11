@@ -128,16 +128,20 @@ class GuardrailsOfflineTests(unittest.TestCase):
                         self.client.prepare(ep, {"filters": [cond]})
                     self.assertIn("property", str(ctx.exception))
 
-    def test_inference_product_save_requires_zh_and_desc(self):
+    def test_inference_product_save_requires_zh_en_and_desc(self):
         with self.assertRaises(lfx.SkillError):
             self.client.prepare("/profile/inference-product-save", {"product_id": "p1", "product_exclusions": "retail"})
         with self.assertRaises(lfx.SkillError):
-            self.client.prepare("/profile/inference-product-save", {"product_id": "p1", "product_zh": "杯", "product_desc_zh": "  "})
+            self.client.prepare("/profile/inference-product-save", {"product_id": "p1", "product_zh": "杯", "product_en": "Cup", "product_desc_zh": "  "})
+        with self.assertRaises(lfx.SkillError) as ctx_en:
+            self.client.prepare("/profile/inference-product-save", {"product_id": "p1", "product_zh": "杯", "product_desc_zh": "双层真空不锈钢保温杯"})
+        self.assertIn("product_en", str(ctx_en.exception))
         _, prepared, _ = self.client.prepare(
             "/profile/inference-product-save",
-            {"product_id": "p1", "product_zh": "保温杯", "product_desc_zh": "双层真空不锈钢保温杯"},
+            {"product_id": "p1", "product_zh": "保温杯", "product_en": "Insulated Tumbler", "product_desc_zh": "双层真空不锈钢保温杯"},
         )
         self.assertEqual(prepared["product_zh"], "保温杯")
+        self.assertEqual(prepared["product_en"], "Insulated Tumbler")
 
     def test_blacklist_domains_rejects_domain_or_email_string(self):
         for ep in ("/contacts/black/domains-update", "/contacts/black/domains-delete"):
