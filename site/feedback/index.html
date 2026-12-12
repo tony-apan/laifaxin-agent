@@ -288,6 +288,7 @@
     qs.get('meta').split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(part) {
       if (part.indexOf('@') > 0) {
         var kv = part.split('@');
+        var k = kv[0];
         if (k === 'agent' || k === 'laifaxin-agent') {
           ctxMeta.agent_version = kv[1] || ctxMeta.agent_version;
           if (!qs.get('skill')) setSkillChip('laifaxin-agent');
