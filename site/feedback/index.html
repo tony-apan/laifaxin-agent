@@ -10,40 +10,156 @@
 <link rel="stylesheet" href="/assets/site.css">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
-  .fb-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 24px; align-items: start; margin-top: 24px; }
-  @media (max-width: 860px) { .fb-grid { grid-template-columns: 1fr; } }
-  .fb-card { background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); padding: 24px 26px; }
-  .fb-side { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 20px 22px; margin-bottom: 16px; }
-  .fb-side h3 { font-size: 15.5px; font-weight: 800; margin-bottom: 8px; }
-  .fb-side p, .fb-side li { font-size: 13.5px; color: var(--ink2); }
-  .fb-side ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+  html, body { overflow-x: clip; }
+  .page-hero { padding: 34px 0 18px; }
+  .page-hero h1 { font-size: clamp(26px, 3.8vw, 38px); }
+  .page-hero .sub { font-size: 15px; color: var(--ink2); margin-top: 8px; max-width: 640px; }
+
+  .loop-strip {
+    margin-top: 18px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px;
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 18px; box-shadow: var(--sh-sm); font-size: 13.5px; color: var(--ink2);
+  }
+  .ls-item { display: inline-flex; align-items: center; gap: 8px; }
+  .ls-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--sky); color: var(--blue-d);
+    font-size: 12px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
+  .ls-item strong { color: var(--ink); font-weight: 700; }
+  .ls-sep { color: #b8d0e8; font-weight: 700; user-select: none; }
+  @media (max-width: 760px) { .ls-sep { display: none; } .loop-strip { flex-direction: column; align-items: flex-start; gap: 8px; } }
+
+  .fb-grid { display: grid; grid-template-columns: 1.62fr .96fr; gap: 24px; align-items: start; margin-top: 20px; }
+  .fb-grid > * { min-width: 0; }
+  @media (max-width: 900px) { .fb-grid { grid-template-columns: minmax(0, 1fr); } }
+
+  .fb-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: var(--sh); padding: 26px 28px 28px; min-width: 0; max-width: 100%;
+  }
+  @media (max-width: 600px) {
+    .fb-card { padding: 18px 16px 20px; }
+    .page-hero { padding: 22px 0 14px; }
+    .adv-box summary { flex-wrap: wrap; row-gap: 4px; }
+    .nav { gap: 4px 6px; }
+  }
+
+  .fb-sidebar { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 16px; }
+  @media (max-width: 900px) { .fb-sidebar { position: static; } }
+
+  .fb-side {
+    background: #fff; border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px 20px; box-shadow: var(--sh-sm);
+  }
+  .fb-side h3 { font-size: 15px; font-weight: 800; color: var(--ink); margin-bottom: 10px; }
+  .fb-side p { font-size: 13.5px; color: var(--ink2); line-height: 1.68; }
+
+  .sec-lbl {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 8px;
+  }
+  .sec-lbl .req { color: #d9531e; margin-left: 3px; }
+  .sec-lbl .hint { font-weight: 500; color: var(--mut); font-size: 12px; }
+
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip-btn {
+    appearance: none; font-family: inherit; font-size: 13.5px; font-weight: 600;
+    color: var(--ink2); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 7px 14px; cursor: pointer;
+    transition: all .15s ease; line-height: 1.35;
+  }
+  .chip-btn:hover { border-color: #8cbef2; background: var(--sky2); color: var(--ink); }
+  .chip-btn[aria-pressed="true"] {
+    background: var(--sky); border-color: var(--blue); color: var(--blue-d); font-weight: 700;
+    box-shadow: 0 0 0 1px rgba(23,112,203,.15);
+  }
+
+  .fg { margin-bottom: 16px; }
   .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
   @media (max-width: 600px) { .frow { grid-template-columns: 1fr; } }
-  .fg { margin-bottom: 14px; }
   .frow .fg { margin-bottom: 0; }
-  .fg label { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
-  .fg label .req { color: #c94f0e; margin-left: 3px; }
-  .fg label .hint { font-weight: 500; color: var(--mut); font-size: 12px; margin-left: 6px; }
-  .fg input[type="text"], .fg input[type="email"], .fg select, .fg textarea {
+
+  .fb-card input[type="text"], .fb-card input[type="email"], .fb-card select, .fb-card textarea {
     width: 100%; font-family: inherit; font-size: 14.5px; color: var(--ink);
-    background: #fff; border: 1.5px solid #cbdcf0; border-radius: 10px; padding: 9px 12px;
+    background: #fff; border: 1px solid #cbdcf0; border-radius: 11px;
+    padding: 10px 13px; transition: border-color .15s, box-shadow .15s;
   }
-  .fg input:focus, .fg select:focus, .fg textarea:focus {
-    outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(23,112,203,.14);
+  .fb-card select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235c7590' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; cursor: pointer;
   }
-  .fg textarea { min-height: 108px; resize: vertical; line-height: 1.6; }
-  .field-note { margin-top: 4px; font-size: 12px; color: var(--mut); }
+  .fb-card input:focus, .fb-card select:focus, .fb-card textarea:focus {
+    outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(23,112,203,.13);
+  }
+  .fb-card input::placeholder, .fb-card textarea::placeholder { color: #8ca3ba; }
+  .fb-card textarea { min-height: 112px; resize: vertical; line-height: 1.62; }
+
+  .mail-box {
+    background: linear-gradient(180deg, #f2f8fe 0%, #f9fcff 100%);
+    border: 1px solid #cfe3fa; border-radius: 14px; padding: 15px 17px; margin: 16px 0;
+  }
+  .mail-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .mail-head svg { color: var(--blue); flex: none; }
+  .rec-pill { font-size: 11px; font-weight: 700; background: var(--blue); color: #fff; border-radius: 999px; padding: 1px 8px; }
+  .mail-note { margin-top: 6px; font-size: 12.5px; color: var(--mut); }
+
+  .adv-box {
+    border: 1px dashed #c8dcf1; border-radius: 14px; background: #fbfdff;
+    margin: 14px 0 18px; overflow: hidden;
+  }
+  .adv-box summary {
+    list-style: none; cursor: pointer; padding: 11px 15px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 13.5px; font-weight: 700; color: var(--ink2); user-select: none;
+  }
+  .adv-box summary::-webkit-details-marker { display: none; }
+  .adv-box summary:hover { background: var(--sky2); color: var(--blue-d); }
+  .adv-tags { font-size: 12px; font-weight: 500; color: var(--mut); }
+  .adv-inner { padding: 14px 15px 16px; border-top: 1px solid var(--line2); background: #fff; }
+
   .hp-wrap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
-  .ts-wrap { margin: 16px 0 18px; min-height: 68px; }
-  .banner { margin: 16px 0; padding: 13px 16px; border-radius: 12px; font-size: 14px; display: none; }
+  .submit-bar {
+    padding-top: 16px; border-top: 1px solid var(--line2);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+  }
+  .ts-wrap { min-height: 66px; }
+
+  .node-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .node-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--ink2); line-height: 1.55; }
+  .n-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--blue); }
+  .n-dot.ok { background: var(--green); }
+  .n-dot.amber { background: #d97706; }
+
+  .trust-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line2); }
+  .t-pill { font-size: 12px; font-weight: 600; color: var(--ink2); background: var(--sky2); border: 1px solid var(--line2); border-radius: 999px; padding: 3px 10px; }
+
+  .prompt-copy-box {
+    background: var(--sky2); border: 1px solid #d5e6fa; border-radius: 12px;
+    padding: 11px 13px; font-size: 13px; color: var(--ink); line-height: 1.6; margin: 10px 0;
+  }
+  .copy-mini {
+    appearance: none; border: 1px solid #bfd8f5; background: #fff; color: var(--blue-d);
+    border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 700;
+    padding: 5px 14px; cursor: pointer; transition: background .15s;
+  }
+  .copy-mini:hover { background: var(--sky); }
+  .param-ref { margin-top: 10px; font-size: 12.5px; color: var(--mut); }
+  .param-ref summary { cursor: pointer; font-weight: 600; color: var(--blue-d); }
+
+  .banner { margin: 16px 0 0; padding: 13px 16px; border-radius: 14px; font-size: 14px; display: none; }
   .banner.show { display: block; }
-  .banner.info { background: var(--sky2); border: 1px solid var(--line); color: var(--ink); }
+  .banner.info { background: var(--sky2); border: 1px solid #c5dff8; color: var(--ink); }
   .banner.ok { background: var(--green-bg); border: 1px solid var(--green-line); color: #14532d; }
   .banner.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+
   .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
   @media (max-width: 640px) { .stages { grid-template-columns: 1fr; } }
-  .stg { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); font-size: 13px; color: var(--mut); }
-  .stg strong { display: block; font-size: 14px; color: var(--ink2); }
+  .stg { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); font-size: 13px; color: var(--mut); }
+  .stg strong { display: block; font-size: 14px; color: var(--ink2); margin-bottom: 2px; }
   .stg.active { background: var(--sky); border-color: var(--blue); color: var(--ink); }
   .stg.active strong { color: var(--blue-d); }
   .stg.done { background: var(--green-bg); border-color: var(--green-line); color: #14532d; }
@@ -79,20 +195,27 @@
   <div class="page-hero">
     <div class="eyebrow">问 题 反 馈 · 事 事 有 反 馈</div>
     <h1>接口报错或安装异常？<span class="mark">提交后全程邮件通知</span></h1>
-    <p class="sub">无需注册 GitHub。填清报错内容与接收进度的常用邮箱，系统会自动生成工单，并在【已受理】【已确认立项】【已解决并发布】三个关键节点发邮件通知你。</p>
+    <p class="sub">无需注册 GitHub。选一下模块与问题类型、写清现象，留个常用邮箱即可在每个关键节点收到自动邮件同步。</p>
+    <div class="loop-strip" aria-label="处理闭环说明">
+      <span class="ls-item"><span class="ls-num">1</span><span><strong>提交即受理</strong> · 立即发回执并去重归并</span></span>
+      <span class="ls-sep" aria-hidden="true">→</span>
+      <span class="ls-item"><span class="ls-num">2</span><span><strong>核验立项</strong> · 确认复现或需补充时发邮件</span></span>
+      <span class="ls-sep" aria-hidden="true">→</span>
+      <span class="ls-item"><span class="ls-num">3</span><span><strong>修复发布</strong> · 上线新版直达升级命令</span></span>
+    </div>
   </div>
 
   <div id="prefillBanner" class="banner info"></div>
   <div id="resultBanner" class="banner"></div>
 
-  <div id="statusView" style="display:none;">
+  <div id="statusView" style="display:none;margin-top:20px;">
     <div class="fb-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
           <span style="font-size:12.5px;font-weight:700;color:var(--mut);">工单编号：<span id="stId">-</span></span>
           <h2 id="stTitle" style="font-size:21px;margin-top:4px;">正在读取工单状态...</h2>
         </div>
-        <a href="/feedback/index.html" class="copy-btn ghost">提交新反馈</a>
+        <a href="/feedback/index.html" class="copy-mini" style="text-decoration:none;">提交新反馈</a>
       </div>
       <div class="stages">
         <div class="stg" id="stg1"><strong>1. 已受理</strong>已建单并进入排查队列</div>
@@ -108,130 +231,154 @@
 
   <div id="submitView" class="fb-grid">
     <form id="fbForm" class="fb-card" novalidate>
-      <div class="frow">
-        <div class="fg">
-          <label for="skill">涉及模块<span class="req">*</span></label>
-          <select id="skill" name="skill">
-            <option value="laifaxin-agent" selected>来发信官方 Agent 客户端 (laifaxin-agent)</option>
-            <option value="laifaxin-leadgen">找客户发开发信技能 (laifaxin-leadgen)</option>
-            <option value="laicms-site-builder">独立站建站与 SEO (laicms-site-builder)</option>
-            <option value="b2b-platforms">B2B 平台背书 (b2b-platforms)</option>
-            <option value="other">其他问题</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label for="category">问题类型<span class="req">*</span></label>
-          <select id="category" name="category">
-            <option value="api-error">接口报错 / 响应截断 / 参数 422</option>
-            <option value="auth-error">网页授权 / 凭据读取异常</option>
-            <option value="install-error">安装或更新异常 / 校验不通过</option>
-            <option value="workflow-bug">执行流程异常</option>
-            <option value="docs-error">文档或路由说明问题</option>
-            <option value="feature-request">功能建议</option>
-            <option value="other">其他</option>
-          </select>
-        </div>
+      <input type="hidden" id="skill" name="skill" value="laifaxin-agent">
+      <div class="sec-lbl"><span>1. 涉及模块<span class="req">*</span></span></div>
+      <div class="chip-group" id="skillChips" role="group" aria-label="涉及模块">
+        <button type="button" class="chip-btn" data-value="laifaxin-agent" aria-pressed="true">Agent 客户端 (laifaxin-agent)</button>
+        <button type="button" class="chip-btn" data-value="laifaxin-leadgen" aria-pressed="false">获客技能 (laifaxin-leadgen)</button>
+        <button type="button" class="chip-btn" data-value="laicms-site-builder" aria-pressed="false">独立站建站</button>
+        <button type="button" class="chip-btn" data-value="b2b-platforms" aria-pressed="false">B2B 背书</button>
+        <button type="button" class="chip-btn" data-value="other" aria-pressed="false">其他问题</button>
       </div>
 
-      <div class="frow">
-        <div class="fg">
-          <label for="host_client">使用的 AI 助手<span class="req">*</span></label>
-          <select id="host_client" name="host_client">
-            <option value="codex">Codex CLI</option>
-            <option value="claude-code">Claude Code</option>
-            <option value="cursor">Cursor</option>
-            <option value="muse">Muse</option>
-            <option value="antigravity">Antigravity</option>
-            <option value="windsurf">Windsurf</option>
-            <option value="openclaw">OpenClaw / WorkBuddy</option>
-            <option value="manual-web">人工命令行 / 网页端</option>
-            <option value="other">其他</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label for="severity">紧急程度</label>
-          <select id="severity" name="severity">
-            <option value="normal">普通（部分接口或体验受影响）</option>
-            <option value="high">较紧急（关键链路报错）</option>
-            <option value="blocker">完全阻塞（无法授权或调用）</option>
-            <option value="low">轻微建议</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="frow">
-        <div class="fg">
-          <label for="agent_version">客户端版本 <span class="hint">如 v6.1.54</span></label>
-          <input id="agent_version" name="agent_version" type="text" maxlength="40" value="v6.1.54">
-        </div>
-        <div class="fg">
-          <label for="skill_version">技能版本 <span class="hint">如 1.7.9</span></label>
-          <input id="skill_version" name="skill_version" type="text" maxlength="40" placeholder="可留空">
-        </div>
+      <input type="hidden" id="category" name="category" value="api-error">
+      <div class="sec-lbl"><span>2. 问题类型<span class="req">*</span></span></div>
+      <div class="chip-group" id="categoryChips" role="group" aria-label="问题类型">
+        <button type="button" class="chip-btn" data-value="api-error" aria-pressed="true">接口报错 / 响应截断</button>
+        <button type="button" class="chip-btn" data-value="auth-error" aria-pressed="false">网页授权 / 凭据异常</button>
+        <button type="button" class="chip-btn" data-value="install-error" aria-pressed="false">安装 / SHA-256 校验</button>
+        <button type="button" class="chip-btn" data-value="workflow-bug" aria-pressed="false">执行流程异常</button>
+        <button type="button" class="chip-btn" data-value="docs-error" aria-pressed="false">文档或路由疑问</button>
+        <button type="button" class="chip-btn" data-value="feature-request" aria-pressed="false">功能建议</button>
       </div>
 
       <div class="fg">
-        <label for="error_code">出错接口 / 错误码 <span class="hint">可选，便于自动去重</span></label>
-        <input id="error_code" name="error_code" type="text" maxlength="200" placeholder="例如：POST /clues/domain-email-list + rc=2">
-      </div>
-
-      <div class="fg">
-        <label for="title">一句话标题<span class="req">*</span></label>
+        <label class="sec-lbl" for="title"><span>3. 一句话标题<span class="req">*</span></span></label>
         <input id="title" name="title" type="text" maxlength="120" required placeholder="例如：调用 company-list 时偶发 incomplete_read 截断">
       </div>
 
       <div class="fg">
-        <label for="summary">详细现象与报错原文<span class="req">*</span></label>
-        <textarea id="summary" name="summary" maxlength="4000" required placeholder="请贴出脱敏后的报错输出或异常现象。系统会自动剥离 Bearer Token 等敏感特征，请勿粘贴账号密码或真实客户数据。"></textarea>
+        <label class="sec-lbl" for="summary">
+          <span>4. 详细现象与报错原文<span class="req">*</span></span>
+          <span class="hint" id="summaryCount">0 / 4000</span>
+        </label>
+        <textarea id="summary" name="summary" maxlength="4000" required placeholder="贴出脱敏后的报错输出或异常现象。后台会自动剥离 Bearer Token 等敏感字段，请勿粘贴账号密码或客户数据。"></textarea>
       </div>
 
-      <div class="fg">
-        <label for="repro_steps">复现步骤 <span class="hint">可选</span></label>
-        <textarea id="repro_steps" name="repro_steps" maxlength="2000" style="min-height:76px;" placeholder="例如：调用哪个子命令、传参形态、重试结果"></textarea>
+      <div class="mail-box">
+        <div class="mail-head">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span>接收进度通知的常用邮箱</span>
+          <span class="rec-pill">推荐</span>
+        </div>
+        <input id="notify_email" name="notify_email" type="email" maxlength="254" placeholder="name@company.com（可选，留空仅生成进度查询链接）">
+        <p class="mail-note">仅在【已受理】【已确认】【已解决发布】节点自动发信通知，邮箱永不公开，支持随时一键退订。</p>
       </div>
 
-      <div class="fg">
-        <label for="notify_email">接收进度通知的邮箱 <span class="hint">强烈建议填写</span></label>
-        <input id="notify_email" name="notify_email" type="email" maxlength="254" placeholder="name@company.com">
-        <p class="field-note">邮箱仅存加密工单库用于发进度通知（已受理 / 已确认 / 已解决），绝不公开在 GitHub，可随时一键退订。</p>
-      </div>
+      <details id="advDetails" class="adv-box">
+        <summary>
+          <span>补充客户端版本、接口名与复现步骤（可选）</span>
+          <span class="adv-tags">AI 助手 / 版本号 / 报错码 ▾</span>
+        </summary>
+        <div class="adv-inner">
+          <div class="frow">
+            <div class="fg">
+              <label class="sec-lbl" for="host_client"><span>使用的 AI 助手</span></label>
+              <select id="host_client" name="host_client">
+                <option value="codex">Codex CLI</option>
+                <option value="claude-code">Claude Code</option>
+                <option value="cursor">Cursor</option>
+                <option value="muse">Muse</option>
+                <option value="antigravity">Antigravity</option>
+                <option value="windsurf">Windsurf</option>
+                <option value="openclaw">OpenClaw / WorkBuddy</option>
+                <option value="manual-web">人工命令行 / 网页端</option>
+                <option value="other">其他</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label class="sec-lbl" for="severity"><span>紧急程度</span></label>
+              <select id="severity" name="severity">
+                <option value="normal">普通（部分接口受影响）</option>
+                <option value="high">较紧急（关键链路报错）</option>
+                <option value="blocker">完全阻塞（无法授权或调用）</option>
+                <option value="low">轻微建议</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="frow">
+            <div class="fg">
+              <label class="sec-lbl" for="agent_version"><span>客户端版本</span><span class="hint">如 v6.1.54</span></label>
+              <input id="agent_version" name="agent_version" type="text" maxlength="40" value="v6.1.54">
+            </div>
+            <div class="fg">
+              <label class="sec-lbl" for="skill_version"><span>技能版本</span><span class="hint">如 1.7.9</span></label>
+              <input id="skill_version" name="skill_version" type="text" maxlength="40" placeholder="可留空">
+            </div>
+          </div>
+
+          <div class="fg">
+            <label class="sec-lbl" for="error_code"><span>出错接口 / 错误码</span><span class="hint">用于自动去重归并</span></label>
+            <input id="error_code" name="error_code" type="text" maxlength="200" placeholder="例如：POST /clues/domain-email-list + rc=2">
+          </div>
+
+          <div class="fg" style="margin-bottom:0;">
+            <label class="sec-lbl" for="repro_steps"><span>复现步骤</span></label>
+            <textarea id="repro_steps" name="repro_steps" maxlength="2000" style="min-height:76px;" placeholder="例如：调用哪个子命令、传参形态、重试结果"></textarea>
+          </div>
+        </div>
+      </details>
 
       <div class="hp-wrap" aria-hidden="true">
         <label for="website">Website</label>
         <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
       </div>
 
-      <div class="ts-wrap">
-        <div id="tsWidget" class="cf-turnstile"
-          data-sitekey="0x4AAAAAAGsT112AWzyr0Hpp"
-          data-action="feedback_submit"
-          data-callback="onTsToken"
-          data-expired-callback="onTsExpired"
-          data-error-callback="onTsError"></div>
+      <div class="submit-bar">
+        <div class="ts-wrap">
+          <div id="tsWidget" class="cf-turnstile"
+            data-sitekey="0x4AAAAAAGsT112AWzyr0Hpp"
+            data-action="feedback_submit"
+            data-callback="onTsToken"
+            data-expired-callback="onTsExpired"
+            data-error-callback="onTsError"></div>
+        </div>
+        <button id="submitBtn" type="submit" class="btn">提交反馈并开启邮件通知</button>
       </div>
-
-      <button id="submitBtn" type="submit" class="btn">提交反馈并开启邮件通知</button>
     </form>
 
-    <div>
+    <aside class="fb-sidebar">
       <div class="fb-side">
-        <h3>AI 助手一键预填链接</h3>
-        <p style="margin-bottom:8px;">支持助手直接给出预填参数的脱敏链接让用户一键提交：</p>
-        <code>https://agent.laifa.xin/feedback/?skill=laifaxin-agent&amp;agent=v6.1.54&amp;cat=api-error&amp;err=...&amp;title=...</code>
-      </div>
-      <div class="fb-side">
-        <h3>安全与去重机制</h3>
-        <ul>
-          <li>Turnstile 人机校验 + 同 IP 限流防刷。</li>
-          <li>提交内容自动脱敏 token、密钥、密码。</li>
-          <li>24 小时内相同报错自动归并，不重复打扰。</li>
+        <h3>事事有反馈：三节点自动提醒</h3>
+        <ul class="node-list">
+          <li><span class="n-dot"></span><span><strong>已受理回执：</strong>立即返回工单号与进度查看地址。</span></li>
+          <li><span class="n-dot amber"></span><span><strong>已确认 / 追问：</strong>维护侧确认复现或需要补充线索时发信同步。</span></li>
+          <li><span class="n-dot ok"></span><span><strong>已解决发布：</strong>新版上线后推送升级命令与核验方式。</span></li>
         </ul>
+        <div class="trust-pills">
+          <span class="t-pill">自动脱敏 Token</span>
+          <span class="t-pill">24 小时同类去重</span>
+          <span class="t-pill">邮箱永不公开</span>
+        </div>
       </div>
+
       <div class="fb-side">
-        <h3>人工客服与公开入口</h3>
+        <h3>让 AI 助手一键预填</h3>
+        <p>遇到接口报错，把下面这句话发给你的 AI 助手即可生成脱敏预填链接：</p>
+        <div class="prompt-copy-box" id="aiPromptBox">把这次接口报错按 agent.laifa.xin/feedback 的 URL 参数预填成一条不含账号密码、密钥与客户隐私的反馈链接发我。</div>
+        <button type="button" class="copy-mini" id="copyAiPrompt">复制这句话发给 AI</button>
+        <details class="param-ref">
+          <summary>查看支持的 URL 预填参数</summary>
+          <p style="margin-top:6px;">支持：<code>skill</code>、<code>agent</code>、<code>ver</code>、<code>host</code>、<code>cat</code>、<code>sev</code>、<code>err</code>、<code>title</code>、<code>summary</code>、<code>repro</code>。</p>
+        </details>
+      </div>
+
+      <div class="fb-side">
+        <h3>人工客服与源码核对</h3>
         <p>官方支持邮箱：<a href="mailto:help@zhijixinxi.com">help@zhijixinxi.com</a><br>单文件 SHA-256 核对：<a href="/client-registry.html">客户端登记页</a></p>
       </div>
-    </div>
+    </aside>
   </div>
 
   <footer>
@@ -258,6 +405,64 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function bindChipGroup(groupId, inputId) {
+    var group = document.getElementById(groupId);
+    var hidden = document.getElementById(inputId);
+    if (!group || !hidden) return;
+    group.addEventListener('click', function(e) {
+      var btn = e.target.closest('.chip-btn');
+      if (!btn) return;
+      var val = btn.getAttribute('data-value') || '';
+      hidden.value = val;
+      group.querySelectorAll('.chip-btn').forEach(function(b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+    });
+  }
+
+  function setChipValue(groupId, inputId, val) {
+    var group = document.getElementById(groupId);
+    var hidden = document.getElementById(inputId);
+    if (!group || !hidden) return false;
+    var matched = false;
+    group.querySelectorAll('.chip-btn').forEach(function(b) {
+      var hit = b.getAttribute('data-value') === val;
+      if (hit) matched = true;
+      b.setAttribute('aria-pressed', hit ? 'true' : 'false');
+    });
+    if (matched) { hidden.value = val; }
+    else {
+      group.querySelectorAll('.chip-btn').forEach(function(b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-value') === hidden.value ? 'true' : 'false');
+      });
+    }
+    return matched;
+  }
+
+  bindChipGroup('skillChips', 'skill');
+  bindChipGroup('categoryChips', 'category');
+
+  var summaryEl = document.getElementById('summary');
+  var countEl = document.getElementById('summaryCount');
+  if (summaryEl && countEl) {
+    summaryEl.addEventListener('input', function(){ countEl.textContent = summaryEl.value.length + ' / 4000'; });
+  }
+
+  var copyAiBtn = document.getElementById('copyAiPrompt');
+  if (copyAiBtn) {
+    copyAiBtn.addEventListener('click', function(){
+      var txt = document.getElementById('aiPromptBox').innerText.trim();
+      var done = function(){
+        var old = copyAiBtn.textContent;
+        copyAiBtn.textContent = '已复制，去发给 AI';
+        setTimeout(function(){ copyAiBtn.textContent = old; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done).catch(function(){});
+      }
+    });
+  }
+
   var qs = new URLSearchParams(window.location.search);
   var qTicket = qs.get('ticket');
   var qToken = qs.get('token');
@@ -268,39 +473,44 @@
     return;
   }
 
-  var prefillMap = [
-    ['skill', 'skill'],
-    ['ver', 'skill_version'],
-    ['skill_version', 'skill_version'],
-    ['agent', 'agent_version'],
-    ['agent_version', 'agent_version'],
-    ['host', 'host_client'],
-    ['host_client', 'host_client'],
-    ['cat', 'category'],
-    ['category', 'category'],
-    ['sev', 'severity'],
-    ['severity', 'severity'],
-    ['err', 'error_code'],
-    ['error_code', 'error_code'],
-    ['title', 'title'],
-    ['summary', 'summary'],
-    ['repro', 'repro_steps'],
-    ['repro_steps', 'repro_steps']
-  ];
   var count = 0;
-  prefillMap.forEach(function(pair){
+  var advPrefilled = false;
+  if (qs.get('skill') && setChipValue('skillChips', 'skill', qs.get('skill'))) count++;
+  var qCat = qs.get('cat') || qs.get('category');
+  if (qCat && setChipValue('categoryChips', 'category', qCat)) count++;
+
+  var advFields = [
+    ['ver', 'skill_version'], ['skill_version', 'skill_version'],
+    ['agent', 'agent_version'], ['agent_version', 'agent_version'],
+    ['host', 'host_client'], ['host_client', 'host_client'],
+    ['sev', 'severity'], ['severity', 'severity'],
+    ['err', 'error_code'], ['error_code', 'error_code'],
+    ['repro', 'repro_steps'], ['repro_steps', 'repro_steps']
+  ];
+  advFields.forEach(function(pair){
     var val = qs.get(pair[0]);
     if (!val) return;
     var el = document.getElementById(pair[1]);
     if (!el) return;
     if (el.tagName === 'SELECT') {
       for (var i = 0; i < el.options.length; i++) {
-        if (el.options[i].value === val) { el.value = val; count++; break; }
+        if (el.options[i].value === val) { el.value = val; count++; advPrefilled = true; break; }
       }
     } else {
-      el.value = val; count++;
+      el.value = val; count++; advPrefilled = true;
     }
   });
+  ['title', 'summary'].forEach(function(k){
+    var val = qs.get(k);
+    if (val) {
+      document.getElementById(k).value = val;
+      count++;
+    }
+  });
+  if (summaryEl && countEl) countEl.textContent = summaryEl.value.length + ' / 4000';
+  if (advPrefilled) {
+    document.getElementById('advDetails').open = true;
+  }
   if (count > 0) {
     showBanner(document.getElementById('prefillBanner'), 'info', '<strong>已自动载入预填上下文：</strong>请核对内容并补充接收进度的邮箱后提交。');
   }
@@ -313,6 +523,7 @@
     e.preventDefault();
     if (!tsToken) {
       showBanner(resultBanner, 'err', '请先完成下方人机验证后再提交。');
+      resultBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     var payload = {
@@ -332,6 +543,7 @@
     };
     if (payload.title.length < 4 || payload.summary.length < 8) {
       showBanner(resultBanner, 'err', '请填写不少于 4 个字的标题和不少于 8 个字的现象描述。');
+      resultBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     submitBtn.disabled = true;
@@ -356,9 +568,12 @@
       } else {
         msg += '已建单成功，您可以通过下方链接随时查看进展。';
       }
-      msg += '<div style="margin-top:10px;"><a class="copy-btn ghost" href="' + statusLink + '">查看工单实时进度 →</a></div>';
+      msg += '<div style="margin-top:10px;"><a class="copy-mini" style="text-decoration:none;" href="' + statusLink + '">查看工单实时进度 →</a></div>';
       showBanner(resultBanner, 'ok', msg);
       form.reset();
+      setChipValue('skillChips', 'skill', 'laifaxin-agent');
+      setChipValue('categoryChips', 'category', 'api-error');
+      if (summaryEl && countEl) countEl.textContent = '0 / 4000';
       if (window.turnstile) { window.turnstile.reset(); }
       tsToken = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
