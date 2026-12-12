@@ -229,17 +229,25 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  function normalizeSkillName(val) {
+    var s = String(val || '').trim().toLowerCase().replace(/_/g, '-');
+    if (s === 'leadgen' || s === 'laifaxin') return 'laifaxin-leadgen';
+    if (s === 'agent') return 'laifaxin-agent';
+    if (s === 'laicms' || s === 'site-builder') return 'laicms-site-builder';
+    if (s === 'b2b') return 'b2b-platforms';
+    if (s === 'laifaxin-leadgen' || s === 'laifaxin-agent' || s === 'laicms-site-builder' || s === 'b2b-platforms' || s === 'docs-site' || s === 'other') return s;
+    return 'other';
+  }
+
   function setSkillChip(val) {
     var group = document.getElementById('skillChips');
     var hidden = document.getElementById('skill');
-    var mapped = (val === 'b2b-platforms' || val === 'docs-site') ? 'other' : val;
-    var matched = false;
+    var norm = normalizeSkillName(val);
+    var mapped = (norm === 'b2b-platforms' || norm === 'docs-site') ? 'other' : norm;
     group.querySelectorAll('.chip-btn').forEach(function(b) {
-      var hit = b.getAttribute('data-value') === mapped;
-      if (hit) matched = true;
-      b.setAttribute('aria-pressed', hit ? 'true' : 'false');
+      b.setAttribute('aria-pressed', b.getAttribute('data-value') === mapped ? 'true' : 'false');
     });
-    if (matched) hidden.value = val;
+    hidden.value = norm;
   }
 
   document.getElementById('skillChips').addEventListener('click', function(e) {
@@ -280,10 +288,11 @@
     qs.get('meta').split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(part) {
       if (part.indexOf('@') > 0) {
         var kv = part.split('@');
-        if (kv[0] === 'agent' || kv[0] === 'laifaxin-agent') {
+        if (k === 'agent' || k === 'laifaxin-agent') {
           ctxMeta.agent_version = kv[1] || ctxMeta.agent_version;
+          if (!qs.get('skill')) setSkillChip('laifaxin-agent');
         } else {
-          if (!qs.get('skill')) setSkillChip(kv[0] === 'leadgen' ? 'laifaxin-leadgen' : kv[0]);
+          if (!qs.get('skill')) setSkillChip(k);
           ctxMeta.skill_version = ctxMeta.skill_version || kv[1] || '';
         }
       } else if (ctxMeta.host_client === 'manual-web') {
@@ -351,11 +360,20 @@
       }
       var statusLink = '?ticket=' + encodeURIComponent(data.ticket_id) + '&token=' + encodeURIComponent(data.status_token);
       var msg = '<strong>已收到你的反馈！工单号：' + esc(data.ticket_id) + '</strong><br>';
+      if (data.merged) msg += '检测到过去 24 小时内已有同源反馈，已为你合并追踪。<br>';
       if (data.email_queued) msg += '受理回执邮件已发出，后续确认与修好发版会自动发信通知。';
+      else if (data.email_throttled) msg += '同一邮箱 6 小时内已发过回执，工单照常追踪，修好时会发信通知。';
       else msg += '已建单成功，收藏下方链接即可随时看进度。';
       msg += '<div style="margin-top:10px;"><a class="copy-btn ghost" style="text-decoration:none;" href="' + statusLink + '">查看处理进度 →</a></div>';
       showBanner(resultBanner, 'ok', msg);
       form.reset();
+      setSkillChip('laifaxin-agent');
+      ctxMeta = {
+        skill_version: '', agent_version: 'v6.1.55', host_client: 'manual-web',
+        category: 'api-error', severity: 'normal', error_code: '', title: '', repro_steps: ''
+      };
+      var db = document.getElementById('diagBar');
+      if (db) { db.classList.remove('show'); db.removeAttribute('open'); }
       countEl.textContent = '0 / 4000';
       if (window.turnstile) window.turnstile.reset();
       tsToken = '';
