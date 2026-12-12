@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>在线问题反馈 — 来发信</title>
+<meta name="description" content="提交来发信官方 Agent 客户端或技能使用问题。留下常用邮箱即可在已受理、已确认、已解决三个关键节点自动收到进度邮件。">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<style>
+  .fb-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 24px; align-items: start; margin-top: 24px; }
+  @media (max-width: 860px) { .fb-grid { grid-template-columns: 1fr; } }
+  .fb-card { background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); padding: 24px 26px; }
+  .fb-side { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 20px 22px; margin-bottom: 16px; }
+  .fb-side h3 { font-size: 15.5px; font-weight: 800; margin-bottom: 8px; }
+  .fb-side p, .fb-side li { font-size: 13.5px; color: var(--ink2); }
+  .fb-side ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 600px) { .frow { grid-template-columns: 1fr; } }
+  .fg { margin-bottom: 14px; }
+  .frow .fg { margin-bottom: 0; }
+  .fg label { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
+  .fg label .req { color: #c94f0e; margin-left: 3px; }
+  .fg label .hint { font-weight: 500; color: var(--mut); font-size: 12px; margin-left: 6px; }
+  .fg input[type="text"], .fg input[type="email"], .fg select, .fg textarea {
+    width: 100%; font-family: inherit; font-size: 14.5px; color: var(--ink);
+    background: #fff; border: 1.5px solid #cbdcf0; border-radius: 10px; padding: 9px 12px;
+  }
+  .fg input:focus, .fg select:focus, .fg textarea:focus {
+    outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(23,112,203,.14);
+  }
+  .fg textarea { min-height: 108px; resize: vertical; line-height: 1.6; }
+  .field-note { margin-top: 4px; font-size: 12px; color: var(--mut); }
+  .hp-wrap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+  .ts-wrap { margin: 16px 0 18px; min-height: 68px; }
+  .banner { margin: 16px 0; padding: 13px 16px; border-radius: 12px; font-size: 14px; display: none; }
+  .banner.show { display: block; }
+  .banner.info { background: var(--sky2); border: 1px solid var(--line); color: var(--ink); }
+  .banner.ok { background: var(--green-bg); border: 1px solid var(--green-line); color: #14532d; }
+  .banner.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+  .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+  @media (max-width: 640px) { .stages { grid-template-columns: 1fr; } }
+  .stg { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); font-size: 13px; color: var(--mut); }
+  .stg strong { display: block; font-size: 14px; color: var(--ink2); }
+  .stg.active { background: var(--sky); border-color: var(--blue); color: var(--ink); }
+  .stg.active strong { color: var(--blue-d); }
+  .stg.done { background: var(--green-bg); border-color: var(--green-line); color: #14532d; }
+  .stg.done strong { color: var(--green); }
+  .timeline { list-style: none; border-left: 2px solid var(--line); padding-left: 16px; margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .timeline li { position: relative; font-size: 14px; color: var(--ink2); }
+  .timeline li::before { content: ""; position: absolute; left: -21px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+  .timeline .tm { font-size: 12px; color: var(--mut); display: block; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><a href="/"><img src="/assets/logo.png" alt="来发信标志">来发信<small>LAIFAXIN</small><span class="sep">|</span><span class="svc">开放服务</span></a></div>
+    <nav class="nav" aria-label="主导航">
+      <a href="/">首页</a>
+      <a href="/features.html">功能</a>
+      <a href="/versions.html">版本</a>
+      <a href="/client-registry.html">客户端登记</a>
+      <a href="/feedback/index.html" class="on">问题反馈</a>
+      <div class="nav-ext">
+        <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a>
+        <a class="gh" href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-hero">
+    <div class="eyebrow">问 题 反 馈 · 事 事 有 反 馈</div>
+    <h1>接口报错或安装异常？<span class="mark">提交后全程邮件通知</span></h1>
+    <p class="sub">无需注册 GitHub。填清报错内容与接收进度的常用邮箱，系统会自动生成工单，并在【已受理】【已确认立项】【已解决并发布】三个关键节点发邮件通知你。</p>
+  </div>
+
+  <div id="prefillBanner" class="banner info"></div>
+  <div id="resultBanner" class="banner"></div>
+
+  <div id="statusView" style="display:none;">
+    <div class="fb-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <span style="font-size:12.5px;font-weight:700;color:var(--mut);">工单编号：<span id="stId">-</span></span>
+          <h2 id="stTitle" style="font-size:21px;margin-top:4px;">正在读取工单状态...</h2>
+        </div>
+        <a href="/feedback/index.html" class="copy-btn ghost">提交新反馈</a>
+      </div>
+      <div class="stages">
+        <div class="stg" id="stg1"><strong>1. 已受理</strong>已建单并进入排查队列</div>
+        <div class="stg" id="stg2"><strong>2. 已确认 / 排查中</strong>维护团队已确认或待补充信息</div>
+        <div class="stg" id="stg3"><strong>3. 已解决并发布</strong>已修复发布，可更新后复测</div>
+      </div>
+      <div id="stMeta" style="font-size:13.5px;color:var(--ink2);margin-bottom:10px;"></div>
+      <div id="stNote" class="banner info"></div>
+      <h3 style="font-size:15px;margin-top:18px;">处理时间线</h3>
+      <ul id="stTimeline" class="timeline"></ul>
+    </div>
+  </div>
+
+  <div id="submitView" class="fb-grid">
+    <form id="fbForm" class="fb-card" novalidate>
+      <div class="frow">
+        <div class="fg">
+          <label for="skill">涉及模块<span class="req">*</span></label>
+          <select id="skill" name="skill">
+            <option value="laifaxin-agent" selected>来发信官方 Agent 客户端 (laifaxin-agent)</option>
+            <option value="laifaxin-leadgen">找客户发开发信技能 (laifaxin-leadgen)</option>
+            <option value="laicms-site-builder">独立站建站与 SEO (laicms-site-builder)</option>
+            <option value="b2b-platforms">B2B 平台背书 (b2b-platforms)</option>
+            <option value="other">其他问题</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label for="category">问题类型<span class="req">*</span></label>
+          <select id="category" name="category">
+            <option value="api-error">接口报错 / 响应截断 / 参数 422</option>
+            <option value="auth-error">网页授权 / 凭据读取异常</option>
+            <option value="install-error">安装或更新异常 / 校验不通过</option>
+            <option value="workflow-bug">执行流程异常</option>
+            <option value="docs-error">文档或路由说明问题</option>
+            <option value="feature-request">功能建议</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="frow">
+        <div class="fg">
+          <label for="host_client">使用的 AI 助手<span class="req">*</span></label>
+          <select id="host_client" name="host_client">
+            <option value="codex">Codex CLI</option>
+            <option value="claude-code">Claude Code</option>
+            <option value="cursor">Cursor</option>
+            <option value="muse">Muse</option>
+            <option value="antigravity">Antigravity</option>
+            <option value="windsurf">Windsurf</option>
+            <option value="openclaw">OpenClaw / WorkBuddy</option>
+            <option value="manual-web">人工命令行 / 网页端</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label for="severity">紧急程度</label>
+          <select id="severity" name="severity">
+            <option value="normal">普通（部分接口或体验受影响）</option>
+            <option value="high">较紧急（关键链路报错）</option>
+            <option value="blocker">完全阻塞（无法授权或调用）</option>
+            <option value="low">轻微建议</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="frow">
+        <div class="fg">
+          <label for="agent_version">客户端版本 <span class="hint">如 v6.1.54</span></label>
+          <input id="agent_version" name="agent_version" type="text" maxlength="40" value="v6.1.54">
+        </div>
+        <div class="fg">
+          <label for="skill_version">技能版本 <span class="hint">如 1.7.9</span></label>
+          <input id="skill_version" name="skill_version" type="text" maxlength="40" placeholder="可留空">
+        </div>
+      </div>
+
+      <div class="fg">
+        <label for="error_code">出错接口 / 错误码 <span class="hint">可选，便于自动去重</span></label>
+        <input id="error_code" name="error_code" type="text" maxlength="200" placeholder="例如：POST /clues/domain-email-list + rc=2">
+      </div>
+
+      <div class="fg">
+        <label for="title">一句话标题<span class="req">*</span></label>
+        <input id="title" name="title" type="text" maxlength="120" required placeholder="例如：调用 company-list 时偶发 incomplete_read 截断">
+      </div>
+
+      <div class="fg">
+        <label for="summary">详细现象与报错原文<span class="req">*</span></label>
+        <textarea id="summary" name="summary" maxlength="4000" required placeholder="请贴出脱敏后的报错输出或异常现象。系统会自动剥离 Bearer Token 等敏感特征，请勿粘贴账号密码或真实客户数据。"></textarea>
+      </div>
+
+      <div class="fg">
+        <label for="repro_steps">复现步骤 <span class="hint">可选</span></label>
+        <textarea id="repro_steps" name="repro_steps" maxlength="2000" style="min-height:76px;" placeholder="例如：调用哪个子命令、传参形态、重试结果"></textarea>
+      </div>
+
+      <div class="fg">
+        <label for="notify_email">接收进度通知的邮箱 <span class="hint">强烈建议填写</span></label>
+        <input id="notify_email" name="notify_email" type="email" maxlength="254" placeholder="name@company.com">
+        <p class="field-note">邮箱仅存加密工单库用于发进度通知（已受理 / 已确认 / 已解决），绝不公开在 GitHub，可随时一键退订。</p>
+      </div>
+
+      <div class="hp-wrap" aria-hidden="true">
+        <label for="website">Website</label>
+        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <div class="ts-wrap">
+        <div id="tsWidget" class="cf-turnstile"
+          data-sitekey="0x4AAAAAAGsT112AWzyr0Hpp"
+          data-action="feedback_submit"
+          data-callback="onTsToken"
+          data-expired-callback="onTsExpired"
+          data-error-callback="onTsError"></div>
+      </div>
+
+      <button id="submitBtn" type="submit" class="btn">提交反馈并开启邮件通知</button>
+    </form>
+
+    <div>
+      <div class="fb-side">
+        <h3>AI 助手一键预填链接</h3>
+        <p style="margin-bottom:8px;">支持助手直接给出预填参数的脱敏链接让用户一键提交：</p>
+        <code>https://agent.laifa.xin/feedback/?skill=laifaxin-agent&amp;agent=v6.1.54&amp;cat=api-error&amp;err=...&amp;title=...</code>
+      </div>
+      <div class="fb-side">
+        <h3>安全与去重机制</h3>
+        <ul>
+          <li>Turnstile 人机校验 + 同 IP 限流防刷。</li>
+          <li>提交内容自动脱敏 token、密钥、密码。</li>
+          <li>24 小时内相同报错自动归并，不重复打扰。</li>
+        </ul>
+      </div>
+      <div class="fb-side">
+        <h3>人工客服与公开入口</h3>
+        <p>官方支持邮箱：<a href="mailto:help@zhijixinxi.com">help@zhijixinxi.com</a><br>单文件 SHA-256 核对：<a href="/client-registry.html">客户端登记页</a></p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>来发信 Laifaxin · 开放服务</span>
+    <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; <a href="/client-registry.html">客户端登记</a> &nbsp;·&nbsp; <a href="/feedback/index.html">问题反馈</a> &nbsp;·&nbsp; Skill v6.1.54 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var API_BASE = 'https://feedback.laifa.xin';
+  var tsToken = '';
+  window.onTsToken = function(t){ tsToken = t || ''; };
+  window.onTsExpired = function(){ tsToken = ''; };
+  window.onTsError = function(){ tsToken = ''; };
+
+  function showBanner(el, kind, htmlText) {
+    el.className = 'banner show ' + kind;
+    el.innerHTML = htmlText;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  var qs = new URLSearchParams(window.location.search);
+  var qTicket = qs.get('ticket');
+  var qToken = qs.get('token');
+  if (qTicket && qToken) {
+    document.getElementById('submitView').style.display = 'none';
+    document.getElementById('statusView').style.display = 'block';
+    loadTicketStatus(qTicket, qToken);
+    return;
+  }
+
+  var prefillMap = [
+    ['skill', 'skill'],
+    ['ver', 'skill_version'],
+    ['skill_version', 'skill_version'],
+    ['agent', 'agent_version'],
+    ['agent_version', 'agent_version'],
+    ['host', 'host_client'],
+    ['host_client', 'host_client'],
+    ['cat', 'category'],
+    ['category', 'category'],
+    ['sev', 'severity'],
+    ['severity', 'severity'],
+    ['err', 'error_code'],
+    ['error_code', 'error_code'],
+    ['title', 'title'],
+    ['summary', 'summary'],
+    ['repro', 'repro_steps'],
+    ['repro_steps', 'repro_steps']
+  ];
+  var count = 0;
+  prefillMap.forEach(function(pair){
+    var val = qs.get(pair[0]);
+    if (!val) return;
+    var el = document.getElementById(pair[1]);
+    if (!el) return;
+    if (el.tagName === 'SELECT') {
+      for (var i = 0; i < el.options.length; i++) {
+        if (el.options[i].value === val) { el.value = val; count++; break; }
+      }
+    } else {
+      el.value = val; count++;
+    }
+  });
+  if (count > 0) {
+    showBanner(document.getElementById('prefillBanner'), 'info', '<strong>已自动载入预填上下文：</strong>请核对内容并补充接收进度的邮箱后提交。');
+  }
+
+  var form = document.getElementById('fbForm');
+  var submitBtn = document.getElementById('submitBtn');
+  var resultBanner = document.getElementById('resultBanner');
+
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    if (!tsToken) {
+      showBanner(resultBanner, 'err', '请先完成下方人机验证后再提交。');
+      return;
+    }
+    var payload = {
+      skill: document.getElementById('skill').value,
+      skill_version: document.getElementById('skill_version').value.trim(),
+      agent_version: document.getElementById('agent_version').value.trim(),
+      host_client: document.getElementById('host_client').value,
+      category: document.getElementById('category').value,
+      severity: document.getElementById('severity').value,
+      error_code: document.getElementById('error_code').value.trim(),
+      title: document.getElementById('title').value.trim(),
+      summary: document.getElementById('summary').value.trim(),
+      repro_steps: document.getElementById('repro_steps').value.trim(),
+      notify_email: document.getElementById('notify_email').value.trim(),
+      website: document.getElementById('website').value.trim(),
+      turnstile_token: tsToken
+    };
+    if (payload.title.length < 4 || payload.summary.length < 8) {
+      showBanner(resultBanner, 'err', '请填写不少于 4 个字的标题和不少于 8 个字的现象描述。');
+      return;
+    }
+    submitBtn.disabled = true;
+    submitBtn.textContent = '正在提交...';
+    try {
+      var resp = await fetch(API_BASE + '/api/v1/feedback/web', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      var data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showBanner(resultBanner, 'err', esc(data.error || '提交失败，请重试。'));
+        if (window.turnstile) { window.turnstile.reset(); }
+        tsToken = '';
+        return;
+      }
+      var statusLink = '?ticket=' + encodeURIComponent(data.ticket_id) + '&token=' + encodeURIComponent(data.status_token);
+      var msg = '<strong>反馈已受理！工单号：' + esc(data.ticket_id) + '</strong><br>';
+      if (data.email_queued) {
+        msg += '受理回执邮件已发送，后续确认立项与修复发布会自动通知。';
+      } else {
+        msg += '已建单成功，您可以通过下方链接随时查看进展。';
+      }
+      msg += '<div style="margin-top:10px;"><a class="copy-btn ghost" href="' + statusLink + '">查看工单实时进度 →</a></div>';
+      showBanner(resultBanner, 'ok', msg);
+      form.reset();
+      if (window.turnstile) { window.turnstile.reset(); }
+      tsToken = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      showBanner(resultBanner, 'err', '网络请求失败，请稍后重试。');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '提交反馈并开启邮件通知';
+    }
+  });
+
+  async function loadTicketStatus(ticketId, token) {
+    try {
+      var resp = await fetch(
+        API_BASE + '/api/v1/feedback/status?id=' + encodeURIComponent(ticketId) + '&token=' + encodeURIComponent(token)
+      );
+      var data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        document.getElementById('stTitle').textContent = data.error || '无法读取工单';
+        return;
+      }
+      var t = data.ticket;
+      document.getElementById('stId').textContent = t.id;
+      document.getElementById('stTitle').textContent = t.title;
+      document.getElementById('stg1').className = 'stg done';
+      if (t.status === 'confirmed' || t.status === 'need_info' || t.status === 'reopened') {
+        document.getElementById('stg2').className = 'stg active';
+      } else if (t.status === 'resolved' || t.status === 'already_fixed') {
+        document.getElementById('stg2').className = 'stg done';
+        document.getElementById('stg3').className = 'stg done';
+      }
+      document.getElementById('stMeta').innerHTML =
+        '模块：<strong>' + esc(t.skill) + '</strong> · 状态：<strong>' + esc(t.status) + '</strong> · 同源报告人数：' + esc(t.report_count);
+      if (t.public_note) {
+        showBanner(document.getElementById('stNote'), 'info', '<strong>处理说明：</strong>' + esc(t.public_note));
+      }
+      var tl = document.getElementById('stTimeline');
+      tl.innerHTML = '';
+      (data.events || []).forEach(function(ev){
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="tm">' + esc(new Date(ev.created_at * 1000).toLocaleString('zh-CN')) + '</span>' + esc(ev.message);
+        tl.appendChild(li);
+      });
+    } catch (e) {
+      document.getElementById('stTitle').textContent = '加载失败，请刷新重试';
+    }
+  }
+})();
+</script>
+</body>
+</html>
