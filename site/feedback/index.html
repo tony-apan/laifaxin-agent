@@ -3,163 +3,86 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>在线问题反馈 — 来发信</title>
-<meta name="description" content="提交来发信官方 Agent 客户端或技能使用问题。留下常用邮箱即可在已受理、已确认、已解决三个关键节点自动收到进度邮件。">
+<title>问题反馈 — 来发信</title>
+<meta name="description" content="提交来发信官方 Agent 客户端或技能使用问题。直接描述现象、留个邮箱，受理、确认、修好发版会自动发邮件通知你。">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/assets/logo.png">
 <link rel="stylesheet" href="/assets/site.css">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <style>
   html, body { overflow-x: clip; }
-  .page-hero { padding: 34px 0 18px; }
-  .page-hero h1 { font-size: clamp(26px, 3.8vw, 38px); }
-  .page-hero .sub { font-size: 15px; color: var(--ink2); margin-top: 8px; max-width: 640px; }
+  .container { max-width: 640px; margin: 0 auto; padding: 40px 20px 56px; }
+  @media (max-width: 600px) { .container { padding: 24px 16px 40px; } }
+  .head { margin-bottom: 22px; }
+  .head h1 { font-size: clamp(26px, 4.8vw, 34px); }
+  .head .sub { margin-top: 8px; font-size: 14.5px; color: var(--ink2); }
 
-  .loop-strip {
-    margin-top: 18px;
-    display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px;
-    background: #fff; border: 1px solid var(--line); border-radius: 14px;
-    padding: 12px 18px; box-shadow: var(--sh-sm); font-size: 13.5px; color: var(--ink2);
-  }
-  .ls-item { display: inline-flex; align-items: center; gap: 8px; }
-  .ls-num {
-    width: 22px; height: 22px; border-radius: 50%;
-    background: var(--sky); color: var(--blue-d);
-    font-size: 12px; font-weight: 800;
-    display: inline-flex; align-items: center; justify-content: center; flex: none;
-  }
-  .ls-item strong { color: var(--ink); font-weight: 700; }
-  .ls-sep { color: #b8d0e8; font-weight: 700; user-select: none; }
-  @media (max-width: 760px) { .ls-sep { display: none; } .loop-strip { flex-direction: column; align-items: flex-start; gap: 8px; } }
+  .banner { margin: 0 0 18px; padding: 13px 16px; border-radius: 14px; font-size: 14px; display: none; }
+  .banner.show { display: block; }
+  .banner.ok { background: var(--green-bg); border: 1px solid var(--green-line); color: #14532d; }
+  .banner.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
 
-  .fb-grid { display: grid; grid-template-columns: 1.62fr .96fr; gap: 24px; align-items: start; margin-top: 20px; }
-  .fb-grid > * { min-width: 0; }
-  @media (max-width: 900px) { .fb-grid { grid-template-columns: minmax(0, 1fr); } }
+  .diag-bar {
+    display: none; margin: 0 0 16px; background: var(--sky2); border: 1px solid #cfe3fa;
+    border-radius: 12px; font-size: 13px; color: var(--ink2); overflow: hidden;
+  }
+  .diag-bar.show { display: block; }
+  .diag-bar summary {
+    list-style: none; cursor: pointer; padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--blue-d);
+  }
+  .diag-bar summary::-webkit-details-marker { display: none; }
+  .diag-meta {
+    padding: 10px 14px 12px; border-top: 1px solid var(--line); background: #fff;
+    display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12.5px; color: var(--ink2);
+  }
 
   .fb-card {
     background: #fff; border: 1px solid var(--line); border-radius: 20px;
-    box-shadow: var(--sh); padding: 26px 28px 28px; min-width: 0; max-width: 100%;
+    box-shadow: var(--sh); padding: 26px 28px 28px;
   }
-  @media (max-width: 600px) {
-    .fb-card { padding: 18px 16px 20px; }
-    .page-hero { padding: 22px 0 14px; }
-    .adv-box summary { flex-wrap: wrap; row-gap: 4px; }
-    .nav { gap: 4px 6px; }
-  }
+  @media (max-width: 600px) { .fb-card { padding: 20px 18px 22px; } }
 
-  .fb-sidebar { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 16px; }
-  @media (max-width: 900px) { .fb-sidebar { position: static; } }
-
-  .fb-side {
-    background: #fff; border: 1px solid var(--line); border-radius: 18px;
-    padding: 18px 20px; box-shadow: var(--sh-sm);
-  }
-  .fb-side h3 { font-size: 15px; font-weight: 800; color: var(--ink); margin-bottom: 10px; }
-  .fb-side p { font-size: 13.5px; color: var(--ink2); line-height: 1.68; }
-
-  .sec-lbl {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 8px;
-  }
-  .sec-lbl .req { color: #d9531e; margin-left: 3px; }
-  .sec-lbl .hint { font-weight: 500; color: var(--mut); font-size: 12px; }
-
-  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
   .chip-btn {
     appearance: none; font-family: inherit; font-size: 13.5px; font-weight: 600;
     color: var(--ink2); background: var(--surface); border: 1px solid var(--line);
-    border-radius: 999px; padding: 7px 14px; cursor: pointer;
-    transition: all .15s ease; line-height: 1.35;
+    border-radius: 999px; padding: 6px 14px; cursor: pointer; transition: all .15s ease;
   }
   .chip-btn:hover { border-color: #8cbef2; background: var(--sky2); color: var(--ink); }
   .chip-btn[aria-pressed="true"] {
     background: var(--sky); border-color: var(--blue); color: var(--blue-d); font-weight: 700;
-    box-shadow: 0 0 0 1px rgba(23,112,203,.15);
   }
 
-  .fg { margin-bottom: 16px; }
-  .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-  @media (max-width: 600px) { .frow { grid-template-columns: 1fr; } }
-  .frow .fg { margin-bottom: 0; }
-
-  .fb-card input[type="text"], .fb-card input[type="email"], .fb-card select, .fb-card textarea {
+  .fg { margin-bottom: 18px; }
+  .lbl {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 8px;
+  }
+  .lbl .hint { font-size: 12.5px; font-weight: 500; color: var(--mut); }
+  .fb-card input[type="email"], .fb-card textarea {
     width: 100%; font-family: inherit; font-size: 14.5px; color: var(--ink);
-    background: #fff; border: 1px solid #cbdcf0; border-radius: 11px;
-    padding: 10px 13px; transition: border-color .15s, box-shadow .15s;
+    background: #fff; border: 1px solid #cbdcf0; border-radius: 12px;
+    padding: 11px 14px; transition: border-color .15s, box-shadow .15s;
   }
-  .fb-card select {
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235c7590' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; cursor: pointer;
-  }
-  .fb-card input:focus, .fb-card select:focus, .fb-card textarea:focus {
+  .fb-card input:focus, .fb-card textarea:focus {
     outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(23,112,203,.13);
   }
   .fb-card input::placeholder, .fb-card textarea::placeholder { color: #8ca3ba; }
-  .fb-card textarea { min-height: 112px; resize: vertical; line-height: 1.62; }
-
-  .mail-box {
-    background: linear-gradient(180deg, #f2f8fe 0%, #f9fcff 100%);
-    border: 1px solid #cfe3fa; border-radius: 14px; padding: 15px 17px; margin: 16px 0;
-  }
-  .mail-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
-  .mail-head svg { color: var(--blue); flex: none; }
-  .rec-pill { font-size: 11px; font-weight: 700; background: var(--blue); color: #fff; border-radius: 999px; padding: 1px 8px; }
-  .mail-note { margin-top: 6px; font-size: 12.5px; color: var(--mut); }
-
-  .adv-box {
-    border: 1px dashed #c8dcf1; border-radius: 14px; background: #fbfdff;
-    margin: 14px 0 18px; overflow: hidden;
-  }
-  .adv-box summary {
-    list-style: none; cursor: pointer; padding: 11px 15px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    font-size: 13.5px; font-weight: 700; color: var(--ink2); user-select: none;
-  }
-  .adv-box summary::-webkit-details-marker { display: none; }
-  .adv-box summary:hover { background: var(--sky2); color: var(--blue-d); }
-  .adv-tags { font-size: 12px; font-weight: 500; color: var(--mut); }
-  .adv-inner { padding: 14px 15px 16px; border-top: 1px solid var(--line2); background: #fff; }
-
+  .fb-card textarea { min-height: 142px; resize: vertical; line-height: 1.65; }
+  .note { margin-top: 6px; font-size: 12.5px; color: var(--mut); }
   .hp-wrap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
-  .submit-bar {
-    padding-top: 16px; border-top: 1px solid var(--line2);
-    display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
-  }
-  .ts-wrap { min-height: 66px; }
+  .submit-row { margin-top: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+  .ts-wrap { min-height: 65px; }
 
-  .node-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-  .node-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--ink2); line-height: 1.55; }
-  .n-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--blue); }
-  .n-dot.ok { background: var(--green); }
-  .n-dot.amber { background: #d97706; }
-
-  .trust-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line2); }
-  .t-pill { font-size: 12px; font-weight: 600; color: var(--ink2); background: var(--sky2); border: 1px solid var(--line2); border-radius: 999px; padding: 3px 10px; }
-
-  .prompt-copy-box {
-    background: var(--sky2); border: 1px solid #d5e6fa; border-radius: 12px;
-    padding: 11px 13px; font-size: 13px; color: var(--ink); line-height: 1.6; margin: 10px 0;
-  }
-  .copy-mini {
-    appearance: none; border: 1px solid #bfd8f5; background: #fff; color: var(--blue-d);
-    border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 700;
-    padding: 5px 14px; cursor: pointer; transition: background .15s;
-  }
-  .copy-mini:hover { background: var(--sky); }
-  .param-ref { margin-top: 10px; font-size: 12.5px; color: var(--mut); }
-  .param-ref summary { cursor: pointer; font-weight: 600; color: var(--blue-d); }
-
-  .banner { margin: 16px 0 0; padding: 13px 16px; border-radius: 14px; font-size: 14px; display: none; }
-  .banner.show { display: block; }
-  .banner.info { background: var(--sky2); border: 1px solid #c5dff8; color: var(--ink); }
-  .banner.ok { background: var(--green-bg); border: 1px solid var(--green-line); color: #14532d; }
-  .banner.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+  .quiet-foot { margin-top: 18px; text-align: center; font-size: 13px; color: var(--mut); line-height: 1.8; }
+  .quiet-foot a { color: var(--ink2); text-decoration: none; font-weight: 600; }
+  .quiet-foot a:hover { color: var(--blue); text-decoration: underline; }
 
   .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
-  @media (max-width: 640px) { .stages { grid-template-columns: 1fr; } }
-  .stg { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); font-size: 13px; color: var(--mut); }
-  .stg strong { display: block; font-size: 14px; color: var(--ink2); margin-bottom: 2px; }
+  @media (max-width: 560px) { .stages { grid-template-columns: 1fr; } }
+  .stg { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; background: var(--surface); font-size: 13px; color: var(--mut); }
+  .stg strong { display: block; font-size: 13.5px; color: var(--ink2); }
   .stg.active { background: var(--sky); border-color: var(--blue); color: var(--ink); }
   .stg.active strong { color: var(--blue-d); }
   .stg.done { background: var(--green-bg); border-color: var(--green-line); color: #14532d; }
@@ -191,151 +114,76 @@
   </div>
 </header>
 
-<div class="wrap">
-  <div class="page-hero">
-    <div class="eyebrow">问 题 反 馈 · 事 事 有 反 馈</div>
-    <h1>接口报错或安装异常？<span class="mark">提交后全程邮件通知</span></h1>
-    <p class="sub">无需注册 GitHub。选一下模块与问题类型、写清现象，留个常用邮箱即可在每个关键节点收到自动邮件同步。</p>
-    <div class="loop-strip" aria-label="处理闭环说明">
-      <span class="ls-item"><span class="ls-num">1</span><span><strong>提交即受理</strong> · 立即发回执并去重归并</span></span>
-      <span class="ls-sep" aria-hidden="true">→</span>
-      <span class="ls-item"><span class="ls-num">2</span><span><strong>核验立项</strong> · 确认复现或需补充时发邮件</span></span>
-      <span class="ls-sep" aria-hidden="true">→</span>
-      <span class="ls-item"><span class="ls-num">3</span><span><strong>修复发布</strong> · 上线新版直达升级命令</span></span>
-    </div>
+<main class="container">
+  <div class="head">
+    <h1>接口报错或异常？<span class="mark">直接说就行</span></h1>
+    <p class="sub">提交后自动建单排查；受理、确认、修好发版都会发邮件通知你。</p>
   </div>
 
-  <div id="prefillBanner" class="banner info"></div>
   <div id="resultBanner" class="banner"></div>
 
-  <div id="statusView" style="display:none;margin-top:20px;">
+  <div id="statusView" style="display:none;">
     <div class="fb-card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
           <span style="font-size:12.5px;font-weight:700;color:var(--mut);">工单编号：<span id="stId">-</span></span>
-          <h2 id="stTitle" style="font-size:21px;margin-top:4px;">正在读取工单状态...</h2>
+          <h2 id="stTitle" style="font-size:20px;margin-top:4px;">正在读取工单状态...</h2>
         </div>
-        <a href="/feedback/index.html" class="copy-mini" style="text-decoration:none;">提交新反馈</a>
+        <a href="/feedback/index.html" class="copy-btn ghost" style="text-decoration:none;">再提一条</a>
       </div>
       <div class="stages">
-        <div class="stg" id="stg1"><strong>1. 已受理</strong>已建单并进入排查队列</div>
-        <div class="stg" id="stg2"><strong>2. 已确认 / 排查中</strong>维护团队已确认或待补充信息</div>
-        <div class="stg" id="stg3"><strong>3. 已解决并发布</strong>已修复发布，可更新后复测</div>
+        <div class="stg" id="stg1"><strong>1. 已受理</strong>排队排查</div>
+        <div class="stg" id="stg2"><strong>2. 已确认</strong>正在处理</div>
+        <div class="stg" id="stg3"><strong>3. 已解决</strong>可更新复测</div>
       </div>
       <div id="stMeta" style="font-size:13.5px;color:var(--ink2);margin-bottom:10px;"></div>
-      <div id="stNote" class="banner info"></div>
-      <h3 style="font-size:15px;margin-top:18px;">处理时间线</h3>
+      <div id="stNote" class="banner" style="margin:12px 0;background:var(--sky2);border:1px solid var(--line);color:var(--ink);"></div>
+      <h3 style="font-size:15px;margin-top:16px;">处理记录</h3>
       <ul id="stTimeline" class="timeline"></ul>
     </div>
   </div>
 
-  <div id="submitView" class="fb-grid">
+  <div id="submitView">
+    <details id="diagBar" class="diag-bar">
+      <summary>
+        <span>✨ 已附带 AI 诊断信息，请核对内容后提交</span>
+        <span style="font-size:12px;font-weight:500;">点击展开 ▾</span>
+      </summary>
+      <div class="diag-meta" id="diagMeta"></div>
+    </details>
+
     <form id="fbForm" class="fb-card" novalidate>
       <input type="hidden" id="skill" name="skill" value="laifaxin-agent">
-      <div class="sec-lbl"><span>1. 涉及模块<span class="req">*</span></span></div>
       <div class="chip-group" id="skillChips" role="group" aria-label="涉及模块">
-        <button type="button" class="chip-btn" data-value="laifaxin-agent" aria-pressed="true">Agent 客户端 (laifaxin-agent)</button>
-        <button type="button" class="chip-btn" data-value="laifaxin-leadgen" aria-pressed="false">获客技能 (laifaxin-leadgen)</button>
+        <button type="button" class="chip-btn" data-value="laifaxin-agent" aria-pressed="true">Agent 客户端</button>
+        <button type="button" class="chip-btn" data-value="laifaxin-leadgen" aria-pressed="false">获客技能</button>
         <button type="button" class="chip-btn" data-value="laicms-site-builder" aria-pressed="false">独立站建站</button>
-        <button type="button" class="chip-btn" data-value="b2b-platforms" aria-pressed="false">B2B 背书</button>
-        <button type="button" class="chip-btn" data-value="other" aria-pressed="false">其他问题</button>
-      </div>
-
-      <input type="hidden" id="category" name="category" value="api-error">
-      <div class="sec-lbl"><span>2. 问题类型<span class="req">*</span></span></div>
-      <div class="chip-group" id="categoryChips" role="group" aria-label="问题类型">
-        <button type="button" class="chip-btn" data-value="api-error" aria-pressed="true">接口报错 / 响应截断</button>
-        <button type="button" class="chip-btn" data-value="auth-error" aria-pressed="false">网页授权 / 凭据异常</button>
-        <button type="button" class="chip-btn" data-value="install-error" aria-pressed="false">安装 / SHA-256 校验</button>
-        <button type="button" class="chip-btn" data-value="workflow-bug" aria-pressed="false">执行流程异常</button>
-        <button type="button" class="chip-btn" data-value="docs-error" aria-pressed="false">文档或路由疑问</button>
-        <button type="button" class="chip-btn" data-value="feature-request" aria-pressed="false">功能建议</button>
+        <button type="button" class="chip-btn" data-value="other" aria-pressed="false">其他</button>
       </div>
 
       <div class="fg">
-        <label class="sec-lbl" for="title"><span>3. 一句话标题<span class="req">*</span></span></label>
-        <input id="title" name="title" type="text" maxlength="120" required placeholder="例如：调用 company-list 时偶发 incomplete_read 截断">
-      </div>
-
-      <div class="fg">
-        <label class="sec-lbl" for="summary">
-          <span>4. 详细现象与报错原文<span class="req">*</span></span>
+        <label class="lbl" for="summary">
+          <span>发生了什么？</span>
           <span class="hint" id="summaryCount">0 / 4000</span>
         </label>
-        <textarea id="summary" name="summary" maxlength="4000" required placeholder="贴出脱敏后的报错输出或异常现象。后台会自动剥离 Bearer Token 等敏感字段，请勿粘贴账号密码或客户数据。"></textarea>
+        <textarea id="summary" name="summary" maxlength="4000" required placeholder="直接粘贴报错输出，或说说你做到哪一步异常就行。密码和密钥会自动脱敏。"></textarea>
       </div>
 
-      <div class="mail-box">
-        <div class="mail-head">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-          <span>接收进度通知的常用邮箱</span>
-          <span class="rec-pill">推荐</span>
-        </div>
-        <input id="notify_email" name="notify_email" type="email" maxlength="254" placeholder="name@company.com（可选，留空仅生成进度查询链接）">
-        <p class="mail-note">仅在【已受理】【已确认】【已解决发布】节点自动发信通知，邮箱永不公开，支持随时一键退订。</p>
+      <div class="fg" style="margin-bottom:0;">
+        <label class="lbl" for="notify_email">
+          <span>修好了通知哪个邮箱？</span>
+          <span class="hint">可选，推荐填写</span>
+        </label>
+        <input id="notify_email" name="notify_email" type="email" maxlength="254" placeholder="name@company.com">
+        <p class="note">仅发受理 / 确认 / 修复进度邮件，绝不公开，随时可退订。</p>
       </div>
-
-      <details id="advDetails" class="adv-box">
-        <summary>
-          <span>补充客户端版本、接口名与复现步骤（可选）</span>
-          <span class="adv-tags">AI 助手 / 版本号 / 报错码 ▾</span>
-        </summary>
-        <div class="adv-inner">
-          <div class="frow">
-            <div class="fg">
-              <label class="sec-lbl" for="host_client"><span>使用的 AI 助手</span></label>
-              <select id="host_client" name="host_client">
-                <option value="codex">Codex CLI</option>
-                <option value="claude-code">Claude Code</option>
-                <option value="cursor">Cursor</option>
-                <option value="muse">Muse</option>
-                <option value="antigravity">Antigravity</option>
-                <option value="windsurf">Windsurf</option>
-                <option value="openclaw">OpenClaw / WorkBuddy</option>
-                <option value="manual-web">人工命令行 / 网页端</option>
-                <option value="other">其他</option>
-              </select>
-            </div>
-            <div class="fg">
-              <label class="sec-lbl" for="severity"><span>紧急程度</span></label>
-              <select id="severity" name="severity">
-                <option value="normal">普通（部分接口受影响）</option>
-                <option value="high">较紧急（关键链路报错）</option>
-                <option value="blocker">完全阻塞（无法授权或调用）</option>
-                <option value="low">轻微建议</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="frow">
-            <div class="fg">
-              <label class="sec-lbl" for="agent_version"><span>客户端版本</span><span class="hint">如 v6.1.54</span></label>
-              <input id="agent_version" name="agent_version" type="text" maxlength="40" value="v6.1.54">
-            </div>
-            <div class="fg">
-              <label class="sec-lbl" for="skill_version"><span>技能版本</span><span class="hint">如 1.7.9</span></label>
-              <input id="skill_version" name="skill_version" type="text" maxlength="40" placeholder="可留空">
-            </div>
-          </div>
-
-          <div class="fg">
-            <label class="sec-lbl" for="error_code"><span>出错接口 / 错误码</span><span class="hint">用于自动去重归并</span></label>
-            <input id="error_code" name="error_code" type="text" maxlength="200" placeholder="例如：POST /clues/domain-email-list + rc=2">
-          </div>
-
-          <div class="fg" style="margin-bottom:0;">
-            <label class="sec-lbl" for="repro_steps"><span>复现步骤</span></label>
-            <textarea id="repro_steps" name="repro_steps" maxlength="2000" style="min-height:76px;" placeholder="例如：调用哪个子命令、传参形态、重试结果"></textarea>
-          </div>
-        </div>
-      </details>
 
       <div class="hp-wrap" aria-hidden="true">
         <label for="website">Website</label>
         <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
       </div>
 
-      <div class="submit-bar">
+      <div class="submit-row">
         <div class="ts-wrap">
           <div id="tsWidget" class="cf-turnstile"
             data-sitekey="0x4AAAAAAGsT112AWzyr0Hpp"
@@ -344,43 +192,19 @@
             data-expired-callback="onTsExpired"
             data-error-callback="onTsError"></div>
         </div>
-        <button id="submitBtn" type="submit" class="btn">提交反馈并开启邮件通知</button>
+        <button id="submitBtn" type="submit" class="btn">提交反馈</button>
       </div>
     </form>
 
-    <aside class="fb-sidebar">
-      <div class="fb-side">
-        <h3>事事有反馈：三节点自动提醒</h3>
-        <ul class="node-list">
-          <li><span class="n-dot"></span><span><strong>已受理回执：</strong>立即返回工单号与进度查看地址。</span></li>
-          <li><span class="n-dot amber"></span><span><strong>已确认 / 追问：</strong>维护侧确认复现或需要补充线索时发信同步。</span></li>
-          <li><span class="n-dot ok"></span><span><strong>已解决发布：</strong>新版上线后推送升级命令与核验方式。</span></li>
-        </ul>
-        <div class="trust-pills">
-          <span class="t-pill">自动脱敏 Token</span>
-          <span class="t-pill">24 小时同类去重</span>
-          <span class="t-pill">邮箱永不公开</span>
-        </div>
-      </div>
-
-      <div class="fb-side">
-        <h3>让 AI 助手一键预填</h3>
-        <p>遇到接口报错，把下面这句话发给你的 AI 助手即可生成脱敏预填链接：</p>
-        <div class="prompt-copy-box" id="aiPromptBox">把这次接口报错按 agent.laifa.xin/feedback 的 URL 参数预填成一条不含账号密码、密钥与客户隐私的反馈链接发我。</div>
-        <button type="button" class="copy-mini" id="copyAiPrompt">复制这句话发给 AI</button>
-        <details class="param-ref">
-          <summary>查看支持的 URL 预填参数</summary>
-          <p style="margin-top:6px;">支持：<code>skill</code>、<code>agent</code>、<code>ver</code>、<code>host</code>、<code>cat</code>、<code>sev</code>、<code>err</code>、<code>title</code>、<code>summary</code>、<code>repro</code>。</p>
-        </details>
-      </div>
-
-      <div class="fb-side">
-        <h3>人工客服与源码核对</h3>
-        <p>官方支持邮箱：<a href="mailto:help@zhijixinxi.com">help@zhijixinxi.com</a><br>单文件 SHA-256 核对：<a href="/client-registry.html">客户端登记页</a></p>
-      </div>
-    </aside>
+    <p class="quiet-foot">
+      官方支持：<a href="mailto:help@zhijixinxi.com">help@zhijixinxi.com</a>
+      &nbsp;·&nbsp;
+      <a href="https://feedback.laifa.xin/llms.txt" target="_blank" rel="noopener">AI 助手直连文档 (llms.txt)</a>
+    </p>
   </div>
+</main>
 
+<div class="wrap">
   <footer>
     <span>来发信 Laifaxin · 开放服务</span>
     <span><a href="/features.html">功能</a> &nbsp;·&nbsp; <a href="/versions.html">版本</a> &nbsp;·&nbsp; <a href="/client-registry.html">客户端登记</a> &nbsp;·&nbsp; <a href="/feedback/index.html">问题反馈</a> &nbsp;·&nbsp; Skill v6.1.54 &nbsp;·&nbsp; <a href="https://web.laifaxin.com" target="_blank" rel="noopener">网页端</a> &nbsp;·&nbsp; <a href="https://github.com/tony-apan/laifaxin-agent" target="_blank" rel="noopener">GitHub</a></span>
@@ -405,63 +229,31 @@
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function bindChipGroup(groupId, inputId) {
-    var group = document.getElementById(groupId);
-    var hidden = document.getElementById(inputId);
-    if (!group || !hidden) return;
-    group.addEventListener('click', function(e) {
-      var btn = e.target.closest('.chip-btn');
-      if (!btn) return;
-      var val = btn.getAttribute('data-value') || '';
-      hidden.value = val;
-      group.querySelectorAll('.chip-btn').forEach(function(b) {
-        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-      });
-    });
-  }
-
-  function setChipValue(groupId, inputId, val) {
-    var group = document.getElementById(groupId);
-    var hidden = document.getElementById(inputId);
-    if (!group || !hidden) return false;
+  function setSkillChip(val) {
+    var group = document.getElementById('skillChips');
+    var hidden = document.getElementById('skill');
+    var mapped = (val === 'b2b-platforms' || val === 'docs-site') ? 'other' : val;
     var matched = false;
     group.querySelectorAll('.chip-btn').forEach(function(b) {
-      var hit = b.getAttribute('data-value') === val;
+      var hit = b.getAttribute('data-value') === mapped;
       if (hit) matched = true;
       b.setAttribute('aria-pressed', hit ? 'true' : 'false');
     });
-    if (matched) { hidden.value = val; }
-    else {
-      group.querySelectorAll('.chip-btn').forEach(function(b) {
-        b.setAttribute('aria-pressed', b.getAttribute('data-value') === hidden.value ? 'true' : 'false');
-      });
-    }
-    return matched;
+    if (matched) hidden.value = val;
   }
 
-  bindChipGroup('skillChips', 'skill');
-  bindChipGroup('categoryChips', 'category');
+  document.getElementById('skillChips').addEventListener('click', function(e) {
+    var btn = e.target.closest('.chip-btn');
+    if (!btn) return;
+    document.getElementById('skill').value = btn.getAttribute('data-value') || 'other';
+    this.querySelectorAll('.chip-btn').forEach(function(b) {
+      b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+    });
+  });
 
   var summaryEl = document.getElementById('summary');
   var countEl = document.getElementById('summaryCount');
-  if (summaryEl && countEl) {
-    summaryEl.addEventListener('input', function(){ countEl.textContent = summaryEl.value.length + ' / 4000'; });
-  }
-
-  var copyAiBtn = document.getElementById('copyAiPrompt');
-  if (copyAiBtn) {
-    copyAiBtn.addEventListener('click', function(){
-      var txt = document.getElementById('aiPromptBox').innerText.trim();
-      var done = function(){
-        var old = copyAiBtn.textContent;
-        copyAiBtn.textContent = '已复制，去发给 AI';
-        setTimeout(function(){ copyAiBtn.textContent = old; }, 2200);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(done).catch(function(){});
-      }
-    });
-  }
+  summaryEl.addEventListener('input', function(){ countEl.textContent = summaryEl.value.length + ' / 4000'; });
 
   var qs = new URLSearchParams(window.location.search);
   var qTicket = qs.get('ticket');
@@ -473,46 +265,44 @@
     return;
   }
 
-  var count = 0;
-  var advPrefilled = false;
-  if (qs.get('skill') && setChipValue('skillChips', 'skill', qs.get('skill'))) count++;
-  var qCat = qs.get('cat') || qs.get('category');
-  if (qCat && setChipValue('categoryChips', 'category', qCat)) count++;
-
-  var advFields = [
-    ['ver', 'skill_version'], ['skill_version', 'skill_version'],
-    ['agent', 'agent_version'], ['agent_version', 'agent_version'],
-    ['host', 'host_client'], ['host_client', 'host_client'],
-    ['sev', 'severity'], ['severity', 'severity'],
-    ['err', 'error_code'], ['error_code', 'error_code'],
-    ['repro', 'repro_steps'], ['repro_steps', 'repro_steps']
-  ];
-  advFields.forEach(function(pair){
-    var val = qs.get(pair[0]);
-    if (!val) return;
-    var el = document.getElementById(pair[1]);
-    if (!el) return;
-    if (el.tagName === 'SELECT') {
-      for (var i = 0; i < el.options.length; i++) {
-        if (el.options[i].value === val) { el.value = val; count++; advPrefilled = true; break; }
+  var ctxMeta = {
+    skill_version: qs.get('ver') || qs.get('skill_version') || '',
+    agent_version: qs.get('agent') || qs.get('agent_version') || 'v6.1.54',
+    host_client: qs.get('host') || qs.get('host_client') || 'manual-web',
+    category: qs.get('cat') || qs.get('category') || 'api-error',
+    severity: qs.get('sev') || qs.get('severity') || 'normal',
+    error_code: qs.get('err') || qs.get('error_code') || '',
+    title: qs.get('title') || '',
+    repro_steps: qs.get('repro') || qs.get('repro_steps') || ''
+  };
+  if (qs.get('skill')) setSkillChip(qs.get('skill'));
+  if (qs.get('meta')) {
+    qs.get('meta').split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(part) {
+      if (part.indexOf('@') > 0) {
+        var kv = part.split('@');
+        if (kv[0] === 'agent' || kv[0] === 'laifaxin-agent') {
+          ctxMeta.agent_version = kv[1] || ctxMeta.agent_version;
+        } else {
+          if (!qs.get('skill')) setSkillChip(kv[0] === 'leadgen' ? 'laifaxin-leadgen' : kv[0]);
+          ctxMeta.skill_version = ctxMeta.skill_version || kv[1] || '';
+        }
+      } else if (ctxMeta.host_client === 'manual-web') {
+        ctxMeta.host_client = part;
       }
-    } else {
-      el.value = val; count++; advPrefilled = true;
-    }
-  });
-  ['title', 'summary'].forEach(function(k){
-    var val = qs.get(k);
-    if (val) {
-      document.getElementById(k).value = val;
-      count++;
-    }
-  });
-  if (summaryEl && countEl) countEl.textContent = summaryEl.value.length + ' / 4000';
-  if (advPrefilled) {
-    document.getElementById('advDetails').open = true;
+    });
   }
-  if (count > 0) {
-    showBanner(document.getElementById('prefillBanner'), 'info', '<strong>已自动载入预填上下文：</strong>请核对内容并补充接收进度的邮箱后提交。');
+  var msgParam = qs.get('msg') || qs.get('summary') || '';
+  if (msgParam) summaryEl.value = msgParam;
+  else if (ctxMeta.title) summaryEl.value = ctxMeta.title;
+  countEl.textContent = summaryEl.value.length + ' / 4000';
+
+  var diagItems = [];
+  if (qs.get('agent') || qs.get('agent_version') || qs.get('meta')) diagItems.push('<span>客户端 <code>' + esc(ctxMeta.agent_version) + '</code></span>');
+  if (ctxMeta.skill_version) diagItems.push('<span>技能版本 <code>' + esc(ctxMeta.skill_version) + '</code></span>');
+  if (ctxMeta.error_code) diagItems.push('<span>报错锚点 <code>' + esc(ctxMeta.error_code) + '</code></span>');
+  if (diagItems.length > 0 || msgParam) {
+    document.getElementById('diagBar').classList.add('show');
+    document.getElementById('diagMeta').innerHTML = diagItems.length ? diagItems.join('') : '<span>已为你预填脱敏描述</span>';
   }
 
   var form = document.getElementById('fbForm');
@@ -521,94 +311,79 @@
 
   form.addEventListener('submit', async function(e) {
     e.preventDefault();
+    var summary = summaryEl.value.trim();
+    if (summary.length < 6) {
+      showBanner(resultBanner, 'err', '请简单写几句遇到的问题（至少 6 个字）。');
+      summaryEl.focus();
+      return;
+    }
     if (!tsToken) {
       showBanner(resultBanner, 'err', '请先完成下方人机验证后再提交。');
-      resultBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     var payload = {
       skill: document.getElementById('skill').value,
-      skill_version: document.getElementById('skill_version').value.trim(),
-      agent_version: document.getElementById('agent_version').value.trim(),
-      host_client: document.getElementById('host_client').value,
-      category: document.getElementById('category').value,
-      severity: document.getElementById('severity').value,
-      error_code: document.getElementById('error_code').value.trim(),
-      title: document.getElementById('title').value.trim(),
-      summary: document.getElementById('summary').value.trim(),
-      repro_steps: document.getElementById('repro_steps').value.trim(),
+      skill_version: ctxMeta.skill_version,
+      agent_version: ctxMeta.agent_version,
+      host_client: ctxMeta.host_client,
+      category: ctxMeta.category,
+      severity: ctxMeta.severity,
+      error_code: ctxMeta.error_code,
+      title: ctxMeta.title,
+      summary: summary,
+      repro_steps: ctxMeta.repro_steps,
       notify_email: document.getElementById('notify_email').value.trim(),
       website: document.getElementById('website').value.trim(),
       turnstile_token: tsToken
     };
-    if (payload.title.length < 4 || payload.summary.length < 8) {
-      showBanner(resultBanner, 'err', '请填写不少于 4 个字的标题和不少于 8 个字的现象描述。');
-      resultBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
     submitBtn.disabled = true;
-    submitBtn.textContent = '正在提交...';
+    submitBtn.textContent = '提交中...';
     try {
       var resp = await fetch(API_BASE + '/api/v1/feedback/web', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       });
       var data = await resp.json();
       if (!resp.ok || !data.ok) {
         showBanner(resultBanner, 'err', esc(data.error || '提交失败，请重试。'));
-        if (window.turnstile) { window.turnstile.reset(); }
+        if (window.turnstile) window.turnstile.reset();
         tsToken = '';
         return;
       }
       var statusLink = '?ticket=' + encodeURIComponent(data.ticket_id) + '&token=' + encodeURIComponent(data.status_token);
-      var msg = '<strong>反馈已受理！工单号：' + esc(data.ticket_id) + '</strong><br>';
-      if (data.email_queued) {
-        msg += '受理回执邮件已发送，后续确认立项与修复发布会自动通知。';
-      } else {
-        msg += '已建单成功，您可以通过下方链接随时查看进展。';
-      }
-      msg += '<div style="margin-top:10px;"><a class="copy-mini" style="text-decoration:none;" href="' + statusLink + '">查看工单实时进度 →</a></div>';
+      var msg = '<strong>已收到你的反馈！工单号：' + esc(data.ticket_id) + '</strong><br>';
+      if (data.email_queued) msg += '受理回执邮件已发出，后续确认与修好发版会自动发信通知。';
+      else msg += '已建单成功，收藏下方链接即可随时看进度。';
+      msg += '<div style="margin-top:10px;"><a class="copy-btn ghost" style="text-decoration:none;" href="' + statusLink + '">查看处理进度 →</a></div>';
       showBanner(resultBanner, 'ok', msg);
       form.reset();
-      setChipValue('skillChips', 'skill', 'laifaxin-agent');
-      setChipValue('categoryChips', 'category', 'api-error');
-      if (summaryEl && countEl) countEl.textContent = '0 / 4000';
-      if (window.turnstile) { window.turnstile.reset(); }
+      countEl.textContent = '0 / 4000';
+      if (window.turnstile) window.turnstile.reset();
       tsToken = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       showBanner(resultBanner, 'err', '网络请求失败，请稍后重试。');
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = '提交反馈并开启邮件通知';
+      submitBtn.textContent = '提交反馈';
     }
   });
 
   async function loadTicketStatus(ticketId, token) {
     try {
-      var resp = await fetch(
-        API_BASE + '/api/v1/feedback/status?id=' + encodeURIComponent(ticketId) + '&token=' + encodeURIComponent(token)
-      );
+      var resp = await fetch(API_BASE + '/api/v1/feedback/status?id=' + encodeURIComponent(ticketId) + '&token=' + encodeURIComponent(token));
       var data = await resp.json();
-      if (!resp.ok || !data.ok) {
-        document.getElementById('stTitle').textContent = data.error || '无法读取工单';
-        return;
-      }
+      if (!resp.ok || !data.ok) { document.getElementById('stTitle').textContent = data.error || '无法读取工单'; return; }
       var t = data.ticket;
       document.getElementById('stId').textContent = t.id;
       document.getElementById('stTitle').textContent = t.title;
       document.getElementById('stg1').className = 'stg done';
-      if (t.status === 'confirmed' || t.status === 'need_info' || t.status === 'reopened') {
-        document.getElementById('stg2').className = 'stg active';
-      } else if (t.status === 'resolved' || t.status === 'already_fixed') {
-        document.getElementById('stg2').className = 'stg done';
-        document.getElementById('stg3').className = 'stg done';
-      }
-      document.getElementById('stMeta').innerHTML =
-        '模块：<strong>' + esc(t.skill) + '</strong> · 状态：<strong>' + esc(t.status) + '</strong> · 同源报告人数：' + esc(t.report_count);
+      if (t.status === 'confirmed' || t.status === 'need_info' || t.status === 'reopened') document.getElementById('stg2').className = 'stg active';
+      else if (t.status === 'resolved' || t.status === 'already_fixed') { document.getElementById('stg2').className = 'stg done'; document.getElementById('stg3').className = 'stg done'; }
+      document.getElementById('stMeta').innerHTML = '模块：<strong>' + esc(t.skill) + '</strong> · 状态：<strong>' + esc(t.status) + '</strong>';
       if (t.public_note) {
-        showBanner(document.getElementById('stNote'), 'info', '<strong>处理说明：</strong>' + esc(t.public_note));
+        var noteEl = document.getElementById('stNote');
+        noteEl.className = 'banner show';
+        noteEl.innerHTML = '<strong>处理说明：</strong>' + esc(t.public_note);
       }
       var tl = document.getElementById('stTimeline');
       tl.innerHTML = '';
