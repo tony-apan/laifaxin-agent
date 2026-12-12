@@ -197,7 +197,7 @@
     </form>
 
     <p class="quiet-foot">
-      官方支持：<a href="mailto:help@zhijixinxi.com">help@zhijixinxi.com</a>
+      需要附截图？先文字提交，收到受理邮件后<strong>直接回复邮件（发送至 <a href="mailto:help@zhijixinxi.com">help@zhijixinxi.com</a>）附带截图即可</strong>
       &nbsp;·&nbsp;
       <a href="https://feedback.laifa.xin/llms.txt" target="_blank" rel="noopener">AI 助手直连文档 (llms.txt)</a>
     </p>
@@ -398,7 +398,16 @@
       document.getElementById('stg1').className = 'stg done';
       if (t.status === 'confirmed' || t.status === 'need_info' || t.status === 'reopened') document.getElementById('stg2').className = 'stg active';
       else if (t.status === 'resolved' || t.status === 'already_fixed') { document.getElementById('stg2').className = 'stg done'; document.getElementById('stg3').className = 'stg done'; }
-      document.getElementById('stMeta').innerHTML = '模块：<strong>' + esc(t.skill) + '</strong> · 状态：<strong>' + esc(t.status) + '</strong>';
+      var STATUS_LABELS = {
+        received: '已受理（排队排查中）',
+        confirmed: '已确认（正在安排修复）',
+        need_info: '需补充信息（请回复通知邮件）',
+        already_fixed: '已在最新版修复',
+        resolved: '已解决并发布',
+        reopened: '已重开复查',
+        spam: '已关闭'
+      };
+      document.getElementById('stMeta').innerHTML = '模块：<strong>' + esc(t.skill) + '</strong> · 状态：<strong>' + esc(STATUS_LABELS[t.status] || t.status) + '</strong>' + (t.resolved_version ? ' · 修复版本：<strong>' + esc(t.resolved_version) + '</strong>' : '');
       if (t.public_note) {
         var noteEl = document.getElementById('stNote');
         noteEl.className = 'banner show';
