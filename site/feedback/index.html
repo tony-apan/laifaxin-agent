@@ -53,6 +53,12 @@
   .chip-btn[aria-pressed="true"] {
     background: var(--sky); border-color: var(--blue); color: var(--blue-d); font-weight: 700;
   }
+  .mode-tabs { display: inline-flex; gap: 6px; padding: 4px; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+  .mode-tab {
+    appearance: none; border: 0; border-radius: 999px; background: transparent; color: var(--ink2);
+    font-family: inherit; font-size: 13.5px; font-weight: 700; padding: 7px 16px; cursor: pointer; transition: all .15s ease;
+  }
+  .mode-tab[aria-pressed="true"] { background: var(--blue); color: #fff; box-shadow: 0 4px 12px -4px rgba(23,112,203,.5); }
 
   .fg { margin-bottom: 18px; }
   .lbl {
@@ -144,6 +150,11 @@
   </div>
 
   <div id="submitView">
+    <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="功能切换">
+      <button type="button" class="mode-tab" data-mode="feedback" aria-pressed="true">提交问题反馈</button>
+      <button type="button" class="mode-tab" data-mode="subscribe" aria-pressed="false">订阅版本更新</button>
+    </div>
+
     <details id="diagBar" class="diag-bar">
       <summary>
         <span>✨ 已附带 AI 诊断信息，请核对内容后提交</span>
@@ -158,6 +169,7 @@
         <button type="button" class="chip-btn" data-value="laifaxin-agent" aria-pressed="true">Agent 客户端</button>
         <button type="button" class="chip-btn" data-value="laifaxin-leadgen" aria-pressed="false">获客技能</button>
         <button type="button" class="chip-btn" data-value="laicms-site-builder" aria-pressed="false">独立站建站</button>
+        <button type="button" class="chip-btn" data-value="google-maps" aria-pressed="false">谷歌地图</button>
         <button type="button" class="chip-btn" data-value="other" aria-pressed="false">其他</button>
       </div>
 
@@ -193,6 +205,33 @@
             data-error-callback="onTsError"></div>
         </div>
         <button id="submitBtn" type="submit" class="btn">提交反馈</button>
+      </div>
+    </form>
+
+    <form id="subForm" class="fb-card" style="display:none;" novalidate>
+      <input type="hidden" id="subProduct" name="product_id" value="laifaxin-agent">
+      <div class="fg">
+        <label class="lbl"><span>想接收哪个产品的更新与重要通知？</span><span class="hint">可按产品单独退订</span></label>
+        <div class="chip-group" id="subProductChips" role="group" aria-label="订阅产品"></div>
+      </div>
+
+      <div class="fg" style="margin-bottom:0;">
+        <label class="lbl" for="subEmail">
+          <span>接收更新通知的邮箱</span>
+          <span class="hint">需邮件确认后生效</span>
+        </label>
+        <input id="subEmail" name="email" type="email" maxlength="254" required placeholder="name@company.com">
+        <p class="note">采用邮件双确认机制，绝不与工单邮箱混用，每封更新邮件底部均可一键退订。</p>
+      </div>
+
+      <div class="hp-wrap" aria-hidden="true">
+        <label for="subWebsite">Website</label>
+        <input id="subWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <div class="submit-row">
+        <div class="ts-wrap"><div id="subTsWidget"></div></div>
+        <button id="subSubmitBtn" type="submit" class="btn">订阅更新通知</button>
       </div>
     </form>
 
@@ -234,8 +273,9 @@
     if (s === 'leadgen' || s === 'laifaxin') return 'laifaxin-leadgen';
     if (s === 'agent') return 'laifaxin-agent';
     if (s === 'laicms' || s === 'site-builder') return 'laicms-site-builder';
+    if (s === 'gmaps' || s === 'maps' || s === 'google-maps') return 'google-maps';
     if (s === 'b2b') return 'b2b-platforms';
-    if (s === 'laifaxin-leadgen' || s === 'laifaxin-agent' || s === 'laicms-site-builder' || s === 'b2b-platforms' || s === 'docs-site' || s === 'other') return s;
+    if (s === 'laifaxin-leadgen' || s === 'laifaxin-agent' || s === 'laicms-site-builder' || s === 'google-maps' || s === 'b2b-platforms' || s === 'docs-site' || s === 'other') return s;
     return 'other';
   }
 
@@ -316,8 +356,145 @@
   }
 
   var form = document.getElementById('fbForm');
+  var subForm = document.getElementById('subForm');
   var submitBtn = document.getElementById('submitBtn');
+  var subSubmitBtn = document.getElementById('subSubmitBtn');
   var resultBanner = document.getElementById('resultBanner');
+  var TURNSTILE_SITEKEY = '0x4AAAAAAGsT112AWzyr0Hpp';
+  var subTsToken = '';
+  var subTsWidgetId = null;
+  var subTsRenderAttempted = false;
+
+  var fallbackProducts = [
+    { id: 'laifaxin-agent', name: '来发信 Agent 客户端', enabled_modules: 'feedback,subscriptions' },
+    { id: 'maozhishi-skills', name: '贸知事技能仓', enabled_modules: 'feedback,subscriptions' },
+    { id: 'google-maps', name: '谷歌地图获客工具', enabled_modules: 'feedback,subscriptions' },
+    { id: 'other', name: '其他产品与服务', enabled_modules: 'feedback,subscriptions' }
+  ];
+
+  function selectSubProduct(pid) {
+    var chips = document.getElementById('subProductChips');
+    var hidden = document.getElementById('subProduct');
+    var buttons = chips.querySelectorAll('.chip-btn');
+    var target = null;
+    buttons.forEach(function(b) { if (b.getAttribute('data-value') === pid) target = b; });
+    if (!target && buttons.length) target = buttons[0];
+    if (target) {
+      hidden.value = target.getAttribute('data-value') || 'laifaxin-agent';
+      buttons.forEach(function(b) { b.setAttribute('aria-pressed', b === target ? 'true' : 'false'); });
+    }
+  }
+
+  function renderSubProducts(list, preferred) {
+    var chips = document.getElementById('subProductChips');
+    var valid = (list || []).filter(function(p) {
+      return !p.enabled_modules || String(p.enabled_modules).indexOf('subscriptions') !== -1;
+    });
+    if (!valid.length) valid = fallbackProducts;
+    chips.innerHTML = valid.map(function(p) {
+      return '<button type="button" class="chip-btn" data-value="' + esc(p.id) + '" aria-pressed="false">' + esc(p.name) + '</button>';
+    }).join('');
+    selectSubProduct(preferred || qs.get('product') || 'laifaxin-agent');
+  }
+
+  document.getElementById('subProductChips').addEventListener('click', function(e) {
+    var btn = e.target.closest('.chip-btn');
+    if (!btn) return;
+    selectSubProduct(btn.getAttribute('data-value'));
+  });
+
+  renderSubProducts(fallbackProducts, qs.get('product') || 'laifaxin-agent');
+  fetch(API_BASE + '/api/v1/products').then(function(r){ return r.json(); }).then(function(d){
+    if (d && d.ok && Array.isArray(d.products) && d.products.length) {
+      renderSubProducts(d.products, document.getElementById('subProduct').value || qs.get('product') || 'laifaxin-agent');
+    }
+  }).catch(function(){});
+
+  function ensureSubTurnstile(attempt) {
+    if (subTsWidgetId !== null) return;
+    if (window.turnstile) {
+      subTsWidgetId = window.turnstile.render('#subTsWidget', {
+        sitekey: TURNSTILE_SITEKEY,
+        action: 'feedback_submit',
+        callback: function(tok) { subTsToken = tok || ''; },
+        'expired-callback': function() { subTsToken = ''; },
+        'error-callback': function() { subTsToken = ''; }
+      });
+    } else if ((attempt || 0) < 20) {
+      setTimeout(function(){ ensureSubTurnstile((attempt || 0) + 1); }, 250);
+    }
+  }
+
+  function switchMode(mode) {
+    var isSub = mode === 'subscribe';
+    document.querySelectorAll('#modeTabs .mode-tab').forEach(function(b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-mode') === (isSub ? 'subscribe' : 'feedback') ? 'true' : 'false');
+    });
+    form.style.display = isSub ? 'none' : 'block';
+    subForm.style.display = isSub ? 'block' : 'none';
+    if (isSub && !subTsRenderAttempted) {
+      subTsRenderAttempted = true;
+      ensureSubTurnstile(0);
+    }
+  }
+
+  document.getElementById('modeTabs').addEventListener('click', function(e) {
+    var btn = e.target.closest('.mode-tab');
+    if (!btn) return;
+    switchMode(btn.getAttribute('data-mode'));
+  });
+
+  if (qs.get('mode') === 'subscribe') switchMode('subscribe');
+  if (qs.get('product') && !qs.get('skill')) setSkillChip(qs.get('product'));
+
+  subForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var email = document.getElementById('subEmail').value.trim();
+    if (!email || email.indexOf('@') < 1) {
+      showBanner(resultBanner, 'err', '请填写有效的接收邮箱地址。');
+      document.getElementById('subEmail').focus();
+      return;
+    }
+    if (!subTsToken) {
+      showBanner(resultBanner, 'err', '请先完成下方人机验证后再订阅。');
+      return;
+    }
+    subSubmitBtn.disabled = true;
+    subSubmitBtn.textContent = '提交中...';
+    try {
+      var resp = await fetch(API_BASE + '/api/v1/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          product_id: document.getElementById('subProduct').value,
+          topic: 'releases',
+          email: email,
+          website: document.getElementById('subWebsite').value.trim(),
+          turnstile_token: subTsToken
+        })
+      });
+      var data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showBanner(resultBanner, 'err', esc(data.error || '订阅提交失败，请重试。'));
+        if (window.turnstile && subTsWidgetId !== null) window.turnstile.reset(subTsWidgetId);
+        subTsToken = '';
+        return;
+      }
+      var msg = data.already_active
+        ? '<strong>该邮箱已在有效订阅名单中。</strong>'
+        : '<strong>确认邮件已发送！</strong>请前往邮箱点击「确认订阅」链接后即可生效。';
+      showBanner(resultBanner, 'ok', msg);
+      document.getElementById('subEmail').value = '';
+      if (window.turnstile && subTsWidgetId !== null) window.turnstile.reset(subTsWidgetId);
+      subTsToken = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      showBanner(resultBanner, 'err', '网络请求失败，请稍后重试。');
+    } finally {
+      subSubmitBtn.disabled = false;
+      subSubmitBtn.textContent = '订阅更新通知';
+    }
+  });
 
   form.addEventListener('submit', async function(e) {
     e.preventDefault();
@@ -355,7 +532,7 @@
       var data = await resp.json();
       if (!resp.ok || !data.ok) {
         showBanner(resultBanner, 'err', esc(data.error || '提交失败，请重试。'));
-        if (window.turnstile) window.turnstile.reset();
+        if (window.turnstile) { try { window.turnstile.reset('#tsWidget'); } catch (e) { window.turnstile.reset(); } }
         tsToken = '';
         return;
       }
@@ -376,7 +553,7 @@
       var db = document.getElementById('diagBar');
       if (db) { db.classList.remove('show'); db.removeAttribute('open'); }
       countEl.textContent = '0 / 4000';
-      if (window.turnstile) window.turnstile.reset();
+      if (window.turnstile) { try { window.turnstile.reset('#tsWidget'); } catch (e) { window.turnstile.reset(); } }
       tsToken = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
