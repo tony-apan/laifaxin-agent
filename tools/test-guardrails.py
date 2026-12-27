@@ -337,6 +337,108 @@ class GuardrailsOfflineTests(unittest.TestCase):
         self.assertEqual(prepared["blackAction"], "add")
         self.assertEqual(prepared["ids"], ["m1"])
 
+    def test_mail_v2_send_guardrails(self):
+        base = {
+            "maid": "ma_own_1",
+            "to": ["customer@example.org"],
+            "subject": "Hello",
+            "html": "<p>Hello</p>",
+            "sendSource": "ai_api",
+        }
+        url, prepared, _ = self.client.prepare("/mails-v2/send", base)
+        self.assertTrue(url.endswith("/mails-v2/send"))
+        self.assertEqual(prepared["sendSource"], "ai_api")
+
+        # Valid scheduledAt (ms int and ISO 8601 string within 1m..30d)
+        future_ms = self.now_ms + 3_600_000
+        _, p_ms, _ = self.client.prepare("/mails-v2/send", {**base, "scheduledAt": future_ms})
+        self.assertEqual(p_ms["scheduledAt"], future_ms)
+        iso_future = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 7200))
+        _, p_iso, _ = self.client.prepare("/mails-v2/send", {**base, "scheduledAt": iso_future})
+        self.assertEqual(p_iso["scheduledAt"], iso_future)
+
+        invalid_cases = [
+            ("empty maid", {**base, "maid": ""}, "maid"),
+            ("empty to list", {**base, "to": []}, "to"),
+            ("inline data image", {**base, "html": '<img src="data:image/png;base64,AAA">'}, "上传"),
+            ("empty body", {**base, "html": "   "}, "正文不能为空"),
+            ("bad senderName newline", {**base, "senderName": "A\nB"}, "senderName"),
+            ("bad senderName too long", {**base, "senderName": "x" * 129}, "senderName"),
+            ("bad replyTo multi", {**base, "replyTo": "a@b.com, c@d.com"}, "replyTo"),
+            ("bad sendSource", {**base, "sendSource": "unknown_src"}, "sendSource"),
+            ("separate with cc", {**base, "separate": True, "cc": ["c@example.org"]}, "互斥"),
+            ("separate > 50", {**base, "separate": True, "to": [f"u{i}@example.org" for i in range(51)]}, "50"),
+            ("system mailbox with attachments", {**base, "maid": "system", "attachments": [{"userAttId": "att_1"}]}, "暂不支持发送附件"),
+            ("scheduledAt too soon", {**base, "scheduledAt": self.now_ms + 10_000}, "scheduledAt"),
+            ("scheduledAt beyond 30d", {**base, "scheduledAt": self.now_ms + 31 * 86_400_000}, "scheduledAt"),
+            ("scheduledAt bool", {**base, "scheduledAt": True}, "scheduledAt"),
+            ("scheduledAt invalid iso", {**base, "scheduledAt": "not-a-date"}, "scheduledAt"),
+        ]
+        for name, body, expected_substr in invalid_cases:
+            with self.subTest(case=name):
+                with self.assertRaises(lfx.SkillError) as ctx:
+                    self.client.prepare("/mails-v2/send", body)
+                self.assertIn(expected_substr, str(ctx.exception))
+
+    def test_mail_v2_action_batch_and_team_logs_guardrails(self):
+        # /mails-v2/action rejects legacy MailScope keys & missing targetFolderId on move
+        with self.assertRaises(lfx.SkillError) as ctx:
+            self.client.prepare("/mails-v2/action", {"ids": ["ml_1"], "selectOption": "current", "action": "mark_seen"})
+        self.assertIn("mailIds", str(ctx.exception))
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/mails-v2/action", {"mailIds": ["ml_1"], "action": "move"})
+        _, prepared, _ = self.client.prepare(
+            "/mails-v2/action",
+            {"mailIds": ["ml_1"], "action": "move", "targetFolderId": "fld_1"},
+        )
+        self.assertEqual(prepared["targetFolderId"], "fld_1")
+
+        # /mails-v2/batch-job rejects legacy keys & missing targetFolderId on move
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/mails-v2/batch-job", {"action": "mark_seen", "selectOption": "all"})
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/mails-v2/batch-job", {"action": "move", "maid": "ma_1"})
+        _, bp, _ = self.client.prepare("/mails-v2/batch-job", {"action": "mark_seen", "maid": "ma_1"})
+        self.assertEqual(bp["action"], "mark_seen")
+
+        # /mails-v2/stats/team-access-logs pageSize capped at 50
+        with self.assertRaises(lfx.SkillError):
+            self.client.prepare("/mails-v2/stats/team-access-logs", {"pageSize": 51})
+        _, lp, _ = self.client.prepare("/mails-v2/stats/team-access-logs", {"pageSize": 50})
+        self.assertEqual(lp["pageSize"], 50)
+
+        # /mails-v2/* rejects legacy pagination key `current` (must use `page` / `cursor`)
+        for ep in ("/mails-v2/list", "/mails-v2/drafts", "/mails-v2/send-jobs", "/mails-v2/attachments"):
+            with self.subTest(endpoint=ep):
+                with self.assertRaises(lfx.SkillError) as ctx:
+                    self.client.prepare(ep, {"current": 2, "pageSize": 20})
+                self.assertIn("page", str(ctx.exception))
+        _, list_p, _ = self.client.prepare("/mails-v2/list", {"page": 2, "pageSize": 20})
+        self.assertEqual(list_p["page"], 2)
+
+        # mailPass on /mails-v2/account-* is redacted
+        self.assertTrue(lfx.secret_key("mailPass"))
+        self.assertEqual(lfx.redact({"mailPass": "s3cr3t", "mailAddr": "a@b.com"})["mailPass"], "[redacted]")
+
+    def test_wait_send_job_terminal_and_uncertain(self):
+        class FakeClient:
+            def __init__(self, statuses):
+                self._statuses = list(statuses)
+
+            def request(self, endpoint, body):
+                assert endpoint == "/mails-v2/send-job-status"
+                st = self._statuses.pop(0)
+                return {"success": True, "data": {"jobId": body["jobId"], "status": st}}
+
+        res_sent = lfx.wait_send_job(FakeClient(["queued", "sent"]), "job_1", 5, 0.01)
+        self.assertTrue(res_sent["success"])
+        self.assertEqual(res_sent["state"], "sent")
+
+        res_unc = lfx.wait_send_job(FakeClient(["uncertain"]), "job_2", 5, 0.01)
+        self.assertFalse(res_unc["success"])
+        self.assertEqual(res_unc["state"], "uncertain")
+        self.assertTrue(res_unc.get("outcome_unknown"))
+
 
 if __name__ == "__main__":
     unittest.main()

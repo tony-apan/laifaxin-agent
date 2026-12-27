@@ -519,6 +519,8 @@
 
 ## 第八章 发信（`POST /mails/sendmail-add`、`POST /mails/sendmail-status`、发件人配置与邮箱账号配置面）
 
+> **优先使用新邮件系统**：单封/分别/定时发信、发信队列状态查询与邮箱账号管理请优先查阅 **第三十八章 新邮件系统（`/mails-v2/*`）**；本章 `/mails/sendmail-add` 等旧版发信接口保留作兼容回退，平台托管发信人别名维护（`/mailbox/sender-*`）仍在本章。
+
 本章覆盖单发／普通写信提交与状态轮询、平台托管发信通道账号（`/mailbox/sender-*`）及自有 IMAP/SMTP 邮箱账号配置面（`/mails/accounts-*`、`/mails/account-assign`）。本章 17 个接口本轮全部实测（主账号）：实测成功 14 个、实测业务拒绝 3 个（`/mails/account-assign`、`/mails/accounts-add`、`/mails/accounts-config`，均为预期业务答复、结论有效，详见各行与章末证据状态）；已实测接口未覆盖的参数、错误码与边界行为仍按各行标**待核**（单次成功或失败观察不覆盖整个接口的全部行为）。
 
 ### `POST /mails/sendmail-add`（写信提交／立即发送与定时发送）
@@ -1117,6 +1119,8 @@
 - **实测待核**（成功路径已钉死、以下边界未逐项测）：`account-items` 含异常／团队账号规则；`attachment-*` 容量上限与删除是否连带清 OSS；`templates-*`/`template-*` 的 `foid: ""` 实际行为、非空目录删除策略、跟进计划占用态写保护、批量上限及 `template-score` 入参优先级；`snippets-*` 的 `owner` 多值支持、非空目录删除策略及 `snippets-text-list` 目录过滤行为；`sign-*` 的默认签名唯一性切换与删除默认签名后回落行为。
 
 ## 第十九章 邮件收发与收件箱管理其余接口（`/mails/*`：列表、详情、草稿、定时发送、移动／删除／目录操作、标签、分类反馈、追踪与往来／开发记录）
+
+> **优先使用新邮件系统**：列表检索、邮件详情、草稿、已读/未读/移动/标签/删除与单封追踪请优先查阅 **第三十八章 新邮件系统（`/mails-v2/*`）**；本章旧版 `/mails/*` 接口保留作兼容回退或 V2 未覆盖能力（如 `/mails/mail-history-list`、`/mails/dev-history-list`）。
 
 本章覆盖邮件收发与收件箱管理其余 19 个接口（连同第八章与第十一章已覆盖的 13 个 `/mails/*` 接口，至此随包 `references/api-catalog.json` 中全部 32 条 `/mails/*` 路径均已覆盖；覆盖结论为发布线全量对账结果）：邮件列表与详情 2 个（`/mails/mails-list`、`/mails/mail-open`）、草稿保存与定时发送控制 3 个（`/mails/mail-save`、`/mails/cancel-timer`、`/mails/change-timer`）、单封与批量移动／删除／清空及已读状态操作 8 个（`/mails/mail-move`、`/mails/mail-drop`、`/mails/mails-delete`、`/mails/mails-drop`、`/mails/mails-dir-clear`、`/mails/mails-mark-seen`、`/mails/mails-mark-unseen`、`/mails/mails-dir-seen`）、邮件标签／联系人标签与分类反馈 3 个（`/mails/mails-tags`、`/mails/mails-address-tags`、`/mails/mail-sorting-report`），以及邮件追踪、往来邮件与开发记录 3 个（`/mails/track-info`、`/mails/mail-history-list`、`/mails/dev-history-list`）。本轮实测终态：15 条实测成功（主账号，含定时链整链实测）、1 条通道不可达（`/mails/dev-history-list`，技能通道 403）、3 条未测（牺牲队列，逐条显名于证据状态）；本章无实测业务拒绝、无服务端错误。
 
@@ -1904,3 +1908,97 @@
 - **前端契约转述后端行为**：仅由前端契约注记转述的服务端行为不列入上项——`AttachmentOption.id` 为 OSS 文件 id、不是发给后端的值，发信组包 `attIds` 应取 `value`；该口径保留原**待核**范围（选项集合的服务端构成，见下条实测待核）。
 - **全表对账总结**：目录 `references/api-catalog.json` 共 417 条；表内参数覆盖 416 个接口＋移除注记 1 条（`/mailbox/attachment-preview` 已按 Tony 2026-12-05 裁定自本表移除，注记见第十八章）＝417 条，逐路径对账覆盖完毕。全表终态分布：实测成功 322、实测业务拒绝 28、通道不可达 13、服务端错误 3、参数层/未完成 1、未测 50。
 - **实测待核**：`/file/import-file` 对文件格式、大小与工作表数的校验边界；`/file/import-save` 去重与错误行处理深层口径；`/mailbox/attachment-options` 选项集合的服务端构成（历史附件范围与上限）。
+
+## 第三十八章 新邮件系统（`/mails-v2/*`，AI 优先使用）
+
+本章覆盖 `laifaxin-server` 新邮件系统网关 `/mails-v2/*` 的全部 45 个 POST 接口（随包目录 `references/api-catalog.json` 增补后总计 462 条，`/mails-v2/*` 45/45 全覆盖；完整 TypeScript 契约快照位于 `references/contracts/apps/web/src/api/mail-v2.ts`）。**AI 处理日常邮件收发、全文/附件搜索、详情阅读、草稿、批量操作、新附件库、单封追踪及外贸/全渠道统计时，优先使用本章接口**；发件人别名维护（`/mailbox/sender-*`）、模板/短语/签名、群发（`/tasks/mass/*`）与智能跟进（`/sequences/*`）仍走对应章节。
+
+### 核心概念与共性口径
+
+- **账号标识与目录树**：`POST /mails-v2/accounts` 返回全部可访问邮箱及目录树；系统邮箱 `maid` 固定为 `"system"`，已绑定自有邮箱为新内核 `maid`（如 `ma_...`）；目录具备 `folderId`/`boxName`/`parent`/`specialUse`/`totalCount`/`unseenCount`。
+- **列表检索与游标分页**：`POST /mails-v2/list` 省略 `maid` 时聚合全部可访问邮箱，分页键为 `page`/`pageSize`（1–100）并支持 Keyset 游标 `cursor`（传上页 `nextCursor` 忽略 `page` 偏移）；全文搜索支持 `keyword` + `searchScope`（`all|mail|subject|body|attach_all|attach_name|attach`）+ `matchMode`（默认 `exact` 精准、`fuzzy` 模糊）。
+- **详情阅读与已读副作用**：`POST /mails-v2/detail` 默认 `markSeen: true` 会将未读邮件标为已读；只读查摘要或核对状态请显式传 `markSeen: false`。AI 端推荐传 `bodyMode: "inline"` 直接读取安全净化正文（`presign` 模式可能返回短时 OSS `bodyUrl`）。
+- **异步发信、AI 归因与安全护栏**：`POST /mails-v2/send` 统一走异步发信队列并返回 `jobId`（分别发送返回 `batchId` 与 `jobs[]`），终态经 `send-job-status` 或 `/mails-v2/send-job-status` 核对（`sent`/`failed`/`uncertain`/`cancelled`）。推荐 AI 显式传 `sendSource: "ai_api"`（便于全渠道统计区分 AI 与人工发信）及 `clientRequestId`（防重试重复发信）。`separate: true`（上限 50 人）与 `cc`/`bcc` 互斥；定时 `scheduledAt` 须在未来 1 分钟–30 天内；`maid: "system"` 在 V2 下**不支持附件**且禁发中国地区邮箱；`uncertain` 状态严禁未经用户确认擅自传 `confirmUncertain: true` 重试。
+- **小批量 vs 大批量**：1–500 封用 `/mails-v2/action`（传 `mailIds` 数组）；按筛选条件全量操作用 `/mails-v2/batch-job`（并轮询 `/mails-v2/batch-job-status`）。严禁将旧版 `MailScope`（`ids`/`selectOption`/`selectAll`/`selectTotal`）传入 `/mails-v2/*`。
+
+### 接口参数索引表（45 个接口）
+
+#### 1. 邮箱账号、配置探测与同步（8 个）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /mails-v2/server-config` | `{ email: string }`（必填邮箱地址） | 返回 `MailV2ServerConfig`（自动推荐的 IMAP/SMTP 主机、端口、SSL 与 `authType`） | `references/contracts/apps/web/src/api/mail-v2.ts` L609–L610 |
+| `POST /mails-v2/accounts` | `{ owners?: string[], includeDisabled?: boolean }`（可传 `{}`） | 返回 `MailV2Account[]`（含 `maid: "system"` 系统邮箱、已绑定自有邮箱及各账号 `folders[]` 目录树与未读数） | `references/contracts/apps/web/src/api/mail-v2.ts` L612–L615 |
+| `POST /mails-v2/storage` | `{ owners?: string[] }`（可传 `{}`） | 返回 `MailV2StorageSummary`（`totalBytes`/`totalCount`/`unseenCount` 与按账号明细 `accounts[]`） | `references/contracts/apps/web/src/api/mail-v2.ts` L1359–L1362 |
+| `POST /mails-v2/account-probe` | `{ maid?, protocol?, reServer, rePort, reSsl, seServer, sePort, seSsl, mailAddr?, mailAcc?, mailPass? }` | 探测 IMAP/SMTP 连通性，返回 `{ imap: MailV2ProbeChannel, smtp: MailV2ProbeChannel }`（不落日志） | `references/contracts/apps/web/src/api/mail-v2.ts` L631–L632 |
+| `POST /mails-v2/account-add` | `{ mailAddr, mailAcc, mailPass, mailName?, protocol?, reServer, rePort, reSsl, seServer, sePort, seSsl, syncTier?, backfillDays?, skipProbe? }` | 绑定新内核邮箱（密码写入 Vault），`backfillDays` 取 `0\|30\|90\|180\|365`；涉及凭据须用户明确授权 | `references/contracts/apps/web/src/api/mail-v2.ts` L634–L639 |
+| `POST /mails-v2/account-save` | `{ maid, mailName?, mailAcc?, mailPass?, reServer?, rePort?, reSsl?, seServer?, sePort?, seSsl?, syncTier?, backfillDays?, status? }` | 更新邮箱配置（`mailPass` 留空不改密码） | `references/contracts/apps/web/src/api/mail-v2.ts` L641–L642 |
+| `POST /mails-v2/account-delete` | `{ maid: string }` | 停用邮箱账号并吊销 Vault 凭据；高敏感操作须用户明确确认 | `references/contracts/apps/web/src/api/mail-v2.ts` L644–L645 |
+| `POST /mails-v2/account-sync` | `{ maid: string }` | 触发指定自有邮箱立即增量同步，返回 `{ queued, taskId?, message? }` | `references/contracts/apps/web/src/api/mail-v2.ts` L647–L650 |
+
+#### 2. 邮件列表、检索、详情、动作与大批量任务（9 个）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /mails-v2/list` | `{ maid?, folderId?, boxName?, parent?, status?: 0\|1\|2, remoteDeleted?, hasAttach?, tag?, allAddr?, domain?, toDomain?, direction?: "in"\|"out"\|"draft", countryCode?, fromAddr?, toAddr?, attachExt?, minSizeBytes?, maxSizeBytes?, dateFrom?, dateTo?, keyword?, searchScope?, matchMode?: "exact"\|"fuzzy", page?, pageSize?: 1–100, cursor?, sort?: "desc"\|"asc", owners? }` | 返回 `MailV2ListResult`（`list`/`total`/`totalIsEstimate`/`hasMore`/`nextCursor`/`unseen`/`page`/`pageSize`）；省略 `maid` 聚合全部可访问邮箱 | `references/contracts/apps/web/src/api/mail-v2.ts` L652–L691 |
+| `POST /mails-v2/search-facets` | 与 `/mails-v2/list` 相同的筛选字段（不含分页键） | 返回 `MailV2SearchFacets`（`total`/`senders[]`/`folders[]`/`dateBuckets`/`attachments`/`readStatus`） | `references/contracts/apps/web/src/api/mail-v2.ts` L693–L731 |
+| `POST /mails-v2/tag-unread-counts` | `{ owners?: string[] }`（可传 `{}`） | 返回 `{ counts: Record<string, number> }`（邮件分类标签维度未读数） | `references/contracts/apps/web/src/api/mail-v2.ts` L617–L629 |
+| `POST /mails-v2/detail` | `{ mailId: string, markSeen?: boolean, bodyMode?: "inline" \| "presign" }` | 返回 `MailV2Detail`（元数据 + 附件 + 安全净化正文）；`markSeen` 默认 `true` 会标已读，不改状态传 `false`；AI 端建议 `bodyMode: "inline"` | `references/contracts/apps/web/src/api/mail-v2.ts` L738–L776 |
+| `POST /mails-v2/attachment-presign` | `{ mailId: string, attId: string }` | 返回 `MailV2PresignResult`（10 分钟有效加密附件临时下载链接 `url` 与 `expiresAt`） | `references/contracts/apps/web/src/api/mail-v2.ts` L778–L779 |
+| `POST /mails-v2/action` | `{ mailIds: string[] (1–500), action: "mark_seen"\|"mark_unseen"\|"move"\|"move_to_trash"\|"delete_local"\|"tags"\|"set_tags"\|"add_tags"\|"remove_tags", targetFolderId?, tags?: string[] (≤20) }` | 小批量同步动作，返回 `MailV2ActionResult`（`total`/`succeeded`/`failed`/`errors[]`）；`action="move"` 必传 `targetFolderId`；客户端已拦截旧版 `MailScope` 键 | `references/contracts/apps/web/src/api/mail-v2.ts` L781–L786 |
+| `POST /mails-v2/batch-job` | `{ action: "mark_seen"\|"mark_unseen"\|"move"\|"move_to_trash"\|"delete_local"\|"set_tags"\|"add_tags"\|"remove_tags", maid?, folderId?, boxName?, parent?, tag?, status?, hasAttach?, syncLimit?: 0–200, targetFolderId?, tags? }` | 按筛选条件提交大批量任务；小批量命中快路径返回 `async: false`，大批量返回 `async: true` 与 `jobId` | `references/contracts/apps/web/src/api/mail-v2.ts` L788–L789 |
+| `POST /mails-v2/batch-job-status` | `{ jobId: string }` | 返回 `MailV2BatchJobRow`（`status`: `pending\|running\|completed\|failed\|cancelled`，含 `totalEst`/`processedCnt`/`changedCnt`） | `references/contracts/apps/web/src/api/mail-v2.ts` L791–L792 |
+| `POST /mails-v2/batch-job-cancel` | `{ jobId: string }` | 取消排队中或运行中的大批量邮件动作任务 | `references/contracts/apps/web/src/api/mail-v2.ts` L794–L795 |
+
+#### 3. 发信与异步发信队列（5 个）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /mails-v2/send` | `{ maid, sender?, to: string\|string[], cc?, bcc?, replyTo?, senderName?, subject, html, text?, inReplyTo?, references?, attachments?: MailV2SendAttachment[] (≤20), saveToLibrary?, appendSent?, track?, trackOptions?: {open?, click?}, separate?, separateOverrides?, urgent?, requestReadReceipt?, clientRequestId?, priority?: "interactive"\|"bulk", scheduledAt?: string\|number, scheduledTimezone?, draftId?, sendSource?: "web_compose"\|"ai_api"\|"openapi_mcp"\|"ai_own"\|"campaign"\|"sequence", dedicatedOutreachMailbox? }` | 异步入队发送，返回 `MailV2SendResult`（单封含 `jobId`/`mailId`/`status`，分别发送含 `batchId`/`jobs[]`）；AI 推荐显式传 `sendSource: "ai_api"` 与 `clientRequestId`；`maid="system"` 不支持附件且禁发国内邮箱；`separate=true` 上限 50 人且与 `cc`/`bcc` 互斥；`scheduledAt` 限未来 1 分钟–30 天 | `references/contracts/apps/web/src/api/mail-v2.ts` L797–L801；`scripts/laifaxin.py` `validate_sensitive_body` |
+| `POST /mails-v2/send-jobs` | `{ maid?, status?, statuses?: MailV2SendJobStatus[], page?, pageSize?: 1–100 }` | 返回 `MailV2SendJobsListResult`（`items[]`/`total`/`page`/`pageSize`）；状态值：`queued\|dispatching\|sending\|sent\|failed\|uncertain\|cancelled` | `references/contracts/apps/web/src/api/mail-v2.ts` L803–L824 |
+| `POST /mails-v2/send-job-status` | `{ jobId: string }` | 返回单封发信任务详情 `MailV2SendJobRow`；也可直接用客户端 `send-job-status JOB_ID --wait 30` 轮询至终态 | `references/contracts/apps/web/src/api/mail-v2.ts` L826–L827；`scripts/laifaxin.py` `wait_send_v2` |
+| `POST /mails-v2/send-job-retry` | `{ jobId: string, confirmUncertain?: boolean }` | 重试失败任务；当任务处于 `uncertain` 态时服务端要求 `confirmUncertain: true`，严禁未经用户确认自动传入 | `references/contracts/apps/web/src/api/mail-v2.ts` L829–L830 |
+| `POST /mails-v2/send-job-cancel` | `{ jobId: string }` | 取消排队中或未到点的定时发信任务 | `references/contracts/apps/web/src/api/mail-v2.ts` L832–L833 |
+
+#### 4. 草稿箱、智能分类纠错与写信辅助（7 个）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /mails-v2/drafts` | `{ maid?, keyword?, page?, pageSize?: 1–100 }` | 返回 `MailV2DraftListResult`（`items[]`/`total`/`page`/`pageSize`） | `references/contracts/apps/web/src/api/mail-v2.ts` L1886–L1900 |
+| `POST /mails-v2/draft-save` | `{ draftId?, maid?, mode?: "new"\|"reply"\|"replyAll"\|"forward", sourceMailId?, toAddrs?, ccAddrs?, bccAddrs?, subject?, html?, attachments?, appendSent?, inReplyTo?, referencesIds?, scheduledAt?, scheduledTimezone? }` | 新建或更新 V2 草稿，返回 `{ draft: MailV2DraftRow }`（含 `draftId`） | `references/contracts/apps/web/src/api/mail-v2.ts` L1902–L1907 |
+| `POST /mails-v2/draft-get` | `{ draftId: string }` | 返回 `{ draft: MailV2DraftRow }` | `references/contracts/apps/web/src/api/mail-v2.ts` L1909–L1910 |
+| `POST /mails-v2/draft-delete` | `{ draftId: string }` | 删除单封草稿，返回 `{ deleted: boolean }` | `references/contracts/apps/web/src/api/mail-v2.ts` L1912–L1917 |
+| `POST /mails-v2/recipient-suggest` | `{ keyword: string (1–128), limit?: number (1–20, 默认 12) }` | 收件人双源联想（合并 CRM 联系人与新邮件历史往来），返回 `{ items: MailV2RecipientSuggestion[] }` | `references/contracts/apps/web/src/api/mail-v2.ts` L1919–L1923 |
+| `POST /mails-v2/contacts-resolve` | `{ emails: string[] (1–50) }` | 批量解析收件人 CRM 联系人与公司资料（用于模板变量替换），返回 `{ profiles: Record<string, MailV2ContactProfile> }` | `references/contracts/apps/web/src/api/mail-v2.ts` L1925–L1928 |
+| `POST /mails-v2/sorting-report` | `{ mailId: string }` | 反馈邮件智能分类不准并移除内置自动分类标签，返回 `{ mailId, tags? }` | `references/contracts/apps/web/src/api/mail-v2.ts` L835–L836 |
+
+#### 5. 新邮件附件库（5 个，独立于旧版 `/mailbox/attachment-*`）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /mails-v2/attachments` | `{ keyword?, category?: "all"\|"doc"\|"image"\|"archive"\|"other", page?, pageSize?: 1–100 }` | 返回 `MailV2UserAttachmentListResult`（`items[]`/`total`/`totalBytes`/`limits`） | `references/contracts/apps/web/src/api/mail-v2.ts` L1775–L1781 |
+| `POST /mails-v2/attachments/upload` | `{ filename: string, contentType?, contentBase64: string, source?: "upload"\|"compose", maid? }` | 上传文件至新附件库（单文件 ≤15MB，自动 SHA256 去重），返回 `{ attachment: MailV2UserAttachment, deduplicated }` | `references/contracts/apps/web/src/api/mail-v2.ts` L1783–L1790 |
+| `POST /mails-v2/attachments/presign` | `{ userAttId: string }` | 签发新附件库文件 10 分钟临时下载链接 `MailV2UserAttachmentPresignResult` | `references/contracts/apps/web/src/api/mail-v2.ts` L1792–L1795 |
+| `POST /mails-v2/attachments/rename` | `{ userAttId: string, filename: string }` | 重命名新附件库展示文件名，返回 `{ attachment: MailV2UserAttachment }` | `references/contracts/apps/web/src/api/mail-v2.ts` L1797–L1802 |
+| `POST /mails-v2/attachments/delete` | `{ userAttId: string }` | 从新附件库删除文件（不影响历史已发邮件），返回 `{ userAttId, deleted }` | `references/contracts/apps/web/src/api/mail-v2.ts` L1804–L1809 |
+
+#### 6. 单封追踪与外贸/全渠道统计（11 个）
+
+| 接口路径 | 请求体组包 | 响应与行为 | 契约出处 |
+| --- | --- | --- | --- |
+| `POST /mails-v2/tracking` | `{ mailId: string, limit?: number (1–200, 默认 50) }` | 返回 `MailV2TrackingDetail`（单封打开/代理打开/点击/下载/回复计数摘要 `summary` 与事件时间线 `events[]`） | `references/contracts/apps/web/src/api/mail-v2.ts` L1930–L1934 |
+| `POST /mails-v2/stats` | `{ range?: "today"\|"7d"\|"30d"\|"90d"\|"1y", maid?, owners?, refresh?: boolean }` | 返回 `MailV2StatsResponse`（收发/响应 SLA/未回高意向线索/客户生命周期/地理/团队协作与账号健康度） | `references/contracts/apps/web/src/api/mail-v2.ts` L1670–L1676 |
+| `POST /mails-v2/stats/geo/country` | `{ range?, maid?, owners?, countryCode: string (ISO-2 必填), limit?: 1–50 }` | 按国家下钻 Top 域名收发/打开/回复明细 `MailV2GeoCountryDomainsResponse` | `references/contracts/apps/web/src/api/mail-v2.ts` L1739–L1746 |
+| `POST /mails-v2/stats/omnichannel` | `{ range?, maid?, sendVia?: "all"\|"own_mailbox"\|"platform_relay", filterMpp?: boolean (默认 true), owners?, refresh?: boolean }` | 返回 `MailV2OmnichannelStatsResponse`（人工/AI/群发/智能跟进全渠道对比、MPP 代理打开过滤、高意向线索与退信归因） | `references/contracts/apps/web/src/api/mail-v2.ts` L1678–L1695 |
+| `POST /mails-v2/stats/campaigns` | `{ range?, maid?, sendVia?, keyword?, owners?, limit?: 1–100 }` | 返回 `MailV2CampaignStatsResponse`（群发任务排行、转化漏斗与自有/平台通道对比） | `references/contracts/apps/web/src/api/mail-v2.ts` L1697–L1714 |
+| `POST /mails-v2/stats/campaigns/detail` | `{ gtid: string (必填), range? }` | 返回 `MailV2CampaignDetailResponse`（群发任务 A/B 主题变体转化详情） | `references/contracts/apps/web/src/api/mail-v2.ts` L1716–L1720 |
+| `POST /mails-v2/stats/sequences` | `{ range?, maid?, sendVia?, owners?, limit?: 1–50 }` | 返回 `MailV2SequenceStatsResponse`（自动化序列排行、分步转化漏斗与联系人实时状态） | `references/contracts/apps/web/src/api/mail-v2.ts` L1722–L1737 |
+| `POST /mails-v2/stats/team-access-logs` | `{ range?, actorUserid?, action?: "all"\|"downloads"\|"view_mail"\|"attach_download"\|"eml_download", crossOnly?, keyword?, page?: 1–500, pageSize?: 1–50 }` | 返回 `MailV2MemberAccessLogsResult`（团队邮件查阅与附件/EML 下载审计日志；注意 `pageSize` 上限 50） | `references/contracts/apps/web/src/api/mail-v2.ts` L1757–L1773 |
+| `POST /mails-v2/stats/digest-get` | `{}`（空对象） | 返回 `MailV2StatsDigestSettings`（外贸邮件统计周报订阅配置） | `references/contracts/apps/web/src/api/mail-v2.ts` L1748–L1749 |
+| `POST /mails-v2/stats/digest-save` | `{ enabled: boolean, weekday?: 1–7, sendHour?: 0–23, recipients?: string[] (≤20) }` | 保存周报定时推送配置，返回 `MailV2StatsDigestSettings` | `references/contracts/apps/web/src/api/mail-v2.ts` L1751–L1752 |
+| `POST /mails-v2/stats/digest-test` | `{ recipients?: string[] (≤20), weekday?: 1–7, sendHour?: 0–23 }` | 立即通过系统通知通道发送一封测试统计周报，返回 `MailV2StatsDigestTestResult` | `references/contracts/apps/web/src/api/mail-v2.ts` L1754–L1755 |
+
+### 证据状态
+
+- **服务端＋前端双契约有据**：本章 45 条 `/mails-v2/*` 路径经 `laifaxin-server`（`src/controller/mail_v2.ts`、`src/dto/mail_v2.dto.ts`）与前端契约快照（`references/contracts/apps/web/src/api/mail-v2.ts`）45/45 逐项对账一致。
+- **技能通道实测待核（含授权白名单提示）**：本章 45 个接口均为新增同步，尚未经技能 OAuth 通道完成线上实测；此外，`laifaxin-server/src/common/authorization-endpoints.ts` 需同步将开放给应用授权的 `/mails-v2/*` 路由加入 `AUTHORIZATION_ENDPOINTS` 白名单，否则经网页 OAuth Bearer 凭据直调可能返回 HTTP 403（兼容 Web 会话 `accesstoken` 不受该白名单限制）。

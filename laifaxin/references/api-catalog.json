@@ -3013,6 +3013,644 @@
       ]
     },
     {
+      "path": "/mails-v2/account-add",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 635,
+          "name": "addMailV2Account",
+          "transport": "postEnvelopeFull",
+          "request": "{ ...input }",
+          "responseType": "{ account?: MailV2Account; probe?: MailV2ProbeResult; suggestion?: string; }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/account-delete",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 645,
+          "name": "deleteMailV2Account",
+          "transport": "postEnvelope",
+          "request": "{ maid }",
+          "responseType": "{ maid: string; status: string }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/account-probe",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 632,
+          "name": "probeMailV2Account",
+          "transport": "postEnvelopeFull",
+          "request": "{ ...input }",
+          "responseType": "MailV2ProbeResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/account-save",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 642,
+          "name": "saveMailV2Account",
+          "transport": "postEnvelopeFull",
+          "request": "{ ...input }",
+          "responseType": "{ account?: MailV2Account }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/account-sync",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 648,
+          "name": "syncMailV2Account",
+          "transport": "postEnvelope",
+          "request": "{\n    maid,\n  }",
+          "responseType": "{ queued: boolean; taskId?: string; message?: string }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/accounts",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 613,
+          "name": "listMailV2Accounts",
+          "transport": "postEnvelope",
+          "request": "params ?? {}",
+          "responseType": "MailV2Account[]"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/action",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 786,
+          "name": "performMailV2Action",
+          "transport": "postEnvelope",
+          "request": "input",
+          "responseType": "MailV2ActionResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/attachment-presign",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 779,
+          "name": "presignMailV2Attachment",
+          "transport": "postEnvelope",
+          "request": "{ mailId, attId }",
+          "responseType": "MailV2PresignResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/attachments",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1776,
+          "name": "listMailV2UserAttachments",
+          "transport": "postEnvelope",
+          "request": "{\n    ...(query.keyword?.trim() ? { keyword: query.keyword.trim() } : {}),\n    ...(query.category && query.category !== 'all' ? { category: query.category } : {}),\n    page: query.page ?? 1,\n    pageSize: query.pageSize ?? 20,\n  }",
+          "responseType": "MailV2UserAttachmentListResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/attachments/delete",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1805,
+          "name": "deleteMailV2UserAttachment",
+          "transport": "postEnvelopeFull",
+          "request": "{ userAttId }",
+          "responseType": "{ userAttId: string; deleted: boolean }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/attachments/presign",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1793,
+          "name": "presignMailV2UserAttachment",
+          "transport": "postEnvelope",
+          "request": "{\n    userAttId,\n  }",
+          "responseType": "MailV2UserAttachmentPresignResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/attachments/rename",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1798,
+          "name": "renameMailV2UserAttachment",
+          "transport": "postEnvelopeFull",
+          "request": "{ userAttId, filename }",
+          "responseType": "{ attachment: MailV2UserAttachment }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/attachments/upload",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1784,
+          "name": "uploadMailV2UserAttachment",
+          "transport": "postEnvelopeFull",
+          "request": "{ ...input }",
+          "responseType": "MailV2UserAttachmentUploadResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/batch-job",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 789,
+          "name": "createMailV2BatchJob",
+          "transport": "postEnvelope",
+          "request": "{ ...input }",
+          "responseType": "MailV2BatchJobCreateResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/batch-job-cancel",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 795,
+          "name": "cancelMailV2BatchJob",
+          "transport": "postEnvelope",
+          "request": "{ jobId }",
+          "responseType": "MailV2BatchJobRow"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/batch-job-status",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 792,
+          "name": "getMailV2BatchJobStatus",
+          "transport": "postEnvelope",
+          "request": "{ jobId }",
+          "responseType": "MailV2BatchJobRow"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/contacts-resolve",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1926,
+          "name": "resolveMailV2Contacts",
+          "transport": "postEnvelope",
+          "request": "{\n    emails,\n  }",
+          "responseType": "{ profiles: Record<string, MailV2ContactProfile> }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/detail",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 742,
+          "name": "getMailV2Detail",
+          "transport": "postEnvelope",
+          "request": "{\n    mailId,\n    markSeen,\n    bodyMode,\n  }",
+          "responseType": "MailV2Detail"
+        },
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 768,
+          "name": "getMailV2Detail",
+          "transport": "postEnvelope",
+          "request": "{\n        mailId,\n        markSeen: false,\n        bodyMode: 'inline',\n      }",
+          "responseType": "MailV2Detail"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/draft-delete",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1913,
+          "name": "deleteMailV2Draft",
+          "transport": "postEnvelopeFull",
+          "request": "{ draftId }",
+          "responseType": "{ deleted: boolean }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/draft-get",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1910,
+          "name": "getMailV2Draft",
+          "transport": "postEnvelope",
+          "request": "{ draftId }",
+          "responseType": "{ draft: MailV2DraftRow }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/draft-save",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1903,
+          "name": "saveMailV2Draft",
+          "transport": "postEnvelopeFull",
+          "request": "{ ...input }",
+          "responseType": "{ draft: MailV2DraftRow }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/drafts",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1887,
+          "name": "listMailV2Drafts",
+          "transport": "postEnvelope",
+          "request": "{\n    ...(query.maid ? { maid: query.maid } : {}),\n    ...(query.keyword?.trim() ? { keyword: query.keyword.trim() } : {}),\n    page: query.page ?? 1,\n    pageSize: query.pageSize ?? 20,\n  }",
+          "responseType": "MailV2DraftListResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/list",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 653,
+          "name": "listMailV2",
+          "transport": "postEnvelope",
+          "request": "{\n    page: query.page ?? 1,\n    pageSize: query.pageSize ?? MAIL_V2_PAGE_SIZE,\n    sort: query.sort ?? 'desc',\n    ...(query.cursor?.trim() ? { cursor: query.cursor.trim() } : {}),\n    ...(query.maid ? { maid: query.maid } : {}),\n    ...(query.folderId ? { folderId: query.folderId } : {}),\n    ...(query.boxName ? { boxName: query.boxName } : {}),\n    ...(query.parent !== undefined ? { parent: query.parent } : {}),\n    ...(typeof query.status === 'number' ? { status: query.status } : {}),\n    ...(typeof query.remoteDeleted === 'boolean' ? { remoteDeleted: query.remoteDeleted } : {}),\n    ...(typeof query.hasAttach === 'boolean' ? { hasAttach: query.hasAttach } : {}),\n    ...(query.tag ? { tag: query.tag } : {}),\n    ...(query.allAddr ? { allAddr: query.allAddr } : {}),\n    ...(query.domain?.trim() ? { domain: query.domain.trim() } : {}),\n    ...(query.toDomain?.trim() ? { toDomain: query.toDomain.trim() } : {}),\n    ...(query.direction ? { direction: query.direction } : {}),\n    ...(query.countryCode?.trim() ? { countryCode: query.countryCode.trim().toUpperCase() } : {}),\n    ...(query.fromAddr?.trim() ? { fromAddr: query.fromAddr.trim() } : {}),\n    ...(query.toAddr?.trim() ? { toAddr: query.toAddr.trim() } : {}),\n    ...(query.attachExt?.trim() ? { attachExt: query.attachExt.trim() } : {}),\n    ...(typeof query.minSizeBytes === 'number' ? { minSizeBytes: query.minSizeBytes } : {}),\n    ...(typeof query.maxSizeBytes === 'number' ? { maxSizeBytes: query.maxSizeBytes } : {}),\n    ...(typeof query.dateFrom === 'number' ? { dateFrom: query.dateFrom } : {}),\n    ...(typeof query.dateTo === 'number' ? { dateTo: query.dateTo } : {}),\n    ...(query.keyword?.trim() ? { keyword: query.keyword.trim() } : {}),\n    ...(query.keyword?.trim() && query.searchScope ? { searchScope: query.searchScope } : {}),\n    ...(query.matchMode ? { matchMode: query.matchMode } : {}),\n    ...(query.owners?.length ? { owners: query.owners } : {}),\n  }",
+          "responseType": "MailV2ListResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/recipient-suggest",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1920,
+          "name": "suggestMailV2Recipients",
+          "transport": "postEnvelope",
+          "request": "{\n    keyword: keyword.trim(),\n    limit,\n  }",
+          "responseType": "{ items: MailV2RecipientSuggestion[] }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/search-facets",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 694,
+          "name": "getMailV2SearchFacets",
+          "transport": "postEnvelope",
+          "request": "{\n    ...(query.maid ? { maid: query.maid } : {}),\n    ...(query.folderId ? { folderId: query.folderId } : {}),\n    ...(query.boxName ? { boxName: query.boxName } : {}),\n    ...(query.parent !== undefined ? { parent: query.parent } : {}),\n    ...(typeof query.status === 'number' ? { status: query.status } : {}),\n    ...(typeof query.remoteDeleted === 'boolean' ? { remoteDeleted: query.remoteDeleted } : {}),\n    ...(typeof query.hasAttach === 'boolean' ? { hasAttach: query.hasAttach } : {}),\n    ...(query.tag ? { tag: query.tag } : {}),\n    ...(query.allAddr ? { allAddr: query.allAddr } : {}),\n    ...(query.domain?.trim() ? { domain: query.domain.trim() } : {}),\n    ...(query.toDomain?.trim() ? { toDomain: query.toDomain.trim() } : {}),\n    ...(query.direction ? { direction: query.direction } : {}),\n    ...(query.countryCode?.trim() ? { countryCode: query.countryCode.trim().toUpperCase() } : {}),\n    ...(query.fromAddr?.trim() ? { fromAddr: query.fromAddr.trim() } : {}),\n    ...(query.toAddr?.trim() ? { toAddr: query.toAddr.trim() } : {}),\n    ...(query.attachExt?.trim() ? { attachExt: query.attachExt.trim() } : {}),\n    ...(typeof query.minSizeBytes === 'number' ? { minSizeBytes: query.minSizeBytes } : {}),\n    ...(typeof query.maxSizeBytes === 'number' ? { maxSizeBytes: query.maxSizeBytes } : {}),\n    ...(typeof query.dateFrom === 'number' ? { dateFrom: query.dateFrom } : {}),\n    ...(typeof query.dateTo === 'number' ? { dateTo: query.dateTo } : {}),\n    ...(query.keyword?.trim() ? { keyword: query.keyword.trim() } : {}),\n    ...(query.keyword?.trim() && query.searchScope ? { searchScope: query.searchScope } : {}),\n    ...(query.matchMode ? { matchMode: query.matchMode } : {}),\n    ...(query.owners?.length ? { owners: query.owners } : {}),\n  }",
+          "responseType": "MailV2SearchFacets"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/send",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 798,
+          "name": "sendMailV2",
+          "transport": "postEnvelopeFull",
+          "request": "{\n    ...input,\n    sendSource: input.sendSource ?? 'web_compose',\n  }",
+          "responseType": "MailV2SendResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/send-job-cancel",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 833,
+          "name": "cancelMailV2SendJob",
+          "transport": "postEnvelopeFull",
+          "request": "{ jobId }",
+          "responseType": "MailV2SendJobRow"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/send-job-retry",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 830,
+          "name": "retryMailV2SendJob",
+          "transport": "postEnvelopeFull",
+          "request": "{ jobId, confirmUncertain }",
+          "responseType": "MailV2SendJobRow"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/send-job-status",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 827,
+          "name": "getMailV2SendJobStatus",
+          "transport": "postEnvelope",
+          "request": "{ jobId }",
+          "responseType": "MailV2SendJobRow"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/send-jobs",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 810,
+          "name": "listMailV2SendJobs",
+          "transport": "postEnvelope",
+          "request": "{\n    page: params?.page ?? 1,\n    pageSize: params?.pageSize ?? 10,\n    ...(params?.maid ? { maid: params.maid } : {}),\n    ...(params?.status ? { status: params.status } : {}),\n    ...(params?.statuses?.length ? { statuses: params.statuses } : {}),\n  }",
+          "responseType": "MailV2SendJobsListResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/server-config",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 610,
+          "name": "getMailV2ServerConfig",
+          "transport": "postEnvelope",
+          "request": "{ email }",
+          "responseType": "MailV2ServerConfig"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/sorting-report",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 836,
+          "name": "reportMailV2Sorting",
+          "transport": "postEnvelope",
+          "request": "{ mailId }",
+          "responseType": "{ mailId: string; tags?: string[] }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1671,
+          "name": "getMailV2Stats",
+          "transport": "postEnvelope",
+          "request": "{\n    range: query.range ?? '30d',\n    ...(query.maid ? { maid: query.maid } : {}),\n    ...(query.owners?.length ? { owners: query.owners } : {}),\n    ...(query.refresh ? { refresh: true } : {}),\n  }",
+          "responseType": "MailV2StatsResponse"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/campaigns",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1707,
+          "name": "getMailV2CampaignStats",
+          "transport": "postEnvelope",
+          "request": "{\n    range: query.range ?? '30d',\n    ...(query.maid ? { maid: query.maid } : {}),\n    sendVia: query.sendVia ?? 'all',\n    ...(query.keyword?.trim() ? { keyword: query.keyword.trim() } : {}),\n    ...(query.owners?.length ? { owners: query.owners } : {}),\n    ...(query.limit ? { limit: query.limit } : {}),\n  }",
+          "responseType": "MailV2CampaignStatsResponse"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/campaigns/detail",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1717,
+          "name": "getMailV2CampaignDetail",
+          "transport": "postEnvelope",
+          "request": "{\n    gtid: query.gtid,\n    range: query.range ?? '30d',\n  }",
+          "responseType": "MailV2CampaignDetailResponse"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/digest-get",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1749,
+          "name": "getMailV2StatsDigestSettings",
+          "transport": "postEnvelope",
+          "request": "{}",
+          "responseType": "MailV2StatsDigestSettings"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/digest-save",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1752,
+          "name": "saveMailV2StatsDigestSettings",
+          "transport": "postEnvelope",
+          "request": "{ ...input }",
+          "responseType": "MailV2StatsDigestSettings"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/digest-test",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1755,
+          "name": "sendMailV2StatsDigestTest",
+          "transport": "postEnvelope",
+          "request": "{ ...input }",
+          "responseType": "MailV2StatsDigestTestResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/geo/country",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1740,
+          "name": "getMailV2GeoCountryDomains",
+          "transport": "postEnvelope",
+          "request": "{\n    range: query.range ?? '30d',\n    countryCode: query.countryCode,\n    ...(query.maid ? { maid: query.maid } : {}),\n    ...(query.owners?.length ? { owners: query.owners } : {}),\n    ...(query.limit ? { limit: query.limit } : {}),\n  }",
+          "responseType": "MailV2GeoCountryDomainsResponse"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/omnichannel",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1688,
+          "name": "getMailV2OmnichannelStats",
+          "transport": "postEnvelope",
+          "request": "{\n    range: query.range ?? '30d',\n    ...(query.maid ? { maid: query.maid } : {}),\n    sendVia: query.sendVia ?? 'all',\n    filterMpp: query.filterMpp !== false,\n    ...(query.owners?.length ? { owners: query.owners } : {}),\n    ...(query.refresh ? { refresh: true } : {}),\n  }",
+          "responseType": "MailV2OmnichannelStatsResponse"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/sequences",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1731,
+          "name": "getMailV2SequenceStats",
+          "transport": "postEnvelope",
+          "request": "{\n    range: query.range ?? '30d',\n    ...(query.maid ? { maid: query.maid } : {}),\n    sendVia: query.sendVia ?? 'all',\n    ...(query.owners?.length ? { owners: query.owners } : {}),\n    ...(query.limit ? { limit: query.limit } : {}),\n  }",
+          "responseType": "MailV2SequenceStatsResponse"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/stats/team-access-logs",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1758,
+          "name": "getMailV2TeamAccessLogs",
+          "transport": "postEnvelope",
+          "request": "{\n    range: query.range ?? '30d',\n    ...(query.actorUserid ? { actorUserid: query.actorUserid } : {}),\n    action: query.action ?? 'all',\n    ...(query.crossOnly ? { crossOnly: true } : {}),\n    page: query.page ?? 1,\n    pageSize: query.pageSize ?? 20,\n  }",
+          "responseType": "MailV2MemberAccessLogsResult"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/storage",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1360,
+          "name": "getMailV2Storage",
+          "transport": "postEnvelope",
+          "request": "{\n    ...(owners?.length ? { owners } : {}),\n  }",
+          "responseType": "MailV2StorageSummary"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/tag-unread-counts",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 618,
+          "name": "getMailV2TagUnreadCounts",
+          "transport": "postEnvelope",
+          "request": "params ?? {}",
+          "responseType": "{ counts?: Record<string, number> }"
+        }
+      ]
+    },
+    {
+      "path": "/mails-v2/tracking",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/mail-v2.ts",
+          "line": 1931,
+          "name": "getMailV2Tracking",
+          "transport": "postEnvelope",
+          "request": "{\n    mailId,\n    limit,\n  }",
+          "responseType": "MailV2TrackingDetail"
+        }
+      ]
+    },
+    {
       "path": "/mails/account-assign",
       "method": "POST",
       "calls": [
@@ -3987,6 +4625,20 @@
       ]
     },
     {
+      "path": "/profile/inference-product-Rename",
+      "method": "POST",
+      "calls": [
+        {
+          "file": "apps/web/src/api/refine.ts",
+          "line": 287,
+          "name": "renameInferenceProduct",
+          "transport": "postEnvelope",
+          "request": "{ product_id, name }",
+          "responseType": "unknown"
+        }
+      ]
+    },
+    {
       "path": "/profile/inference-product-add",
       "method": "POST",
       "calls": [
@@ -4039,20 +4691,6 @@
           "transport": "postEnvelope",
           "request": "{}",
           "responseType": "InferenceProduct[] | undefined"
-        }
-      ]
-    },
-    {
-      "path": "/profile/inference-product-Rename",
-      "method": "POST",
-      "calls": [
-        {
-          "file": "apps/web/src/api/refine.ts",
-          "line": 287,
-          "name": "renameInferenceProduct",
-          "transport": "postEnvelope",
-          "request": "{ product_id, name }",
-          "responseType": "unknown"
         }
       ]
     },
@@ -6097,6 +6735,7 @@
     "apps/web/src/api/mail-eml.ts": "96895c437755dfa878abe31a85975acdafe47ae3e621172f0bb1c58479cd1a8f",
     "apps/web/src/api/mail-file-url.ts": "aed509b7b2e5b70ef6b00f0142adc7092e032ff973412ce7e82251cf5023cbba",
     "apps/web/src/api/mail-translate-html.ts": "326640f96b822093fc02f905f4215c12fbceebbf1bc456e297223f76fdc5f3f1",
+    "apps/web/src/api/mail-v2.ts": "2a7b63329f949dcf3072136e34546cbe8798ba3bfb7aa1eec33936458444b31a",
     "apps/web/src/api/mail.ts": "42da0d7debcac27437844a589137f3f4062439d7cbaafea237490145be5d3915",
     "apps/web/src/api/marketing.ts": "668c8e9edae54e5a3cac627100bd204f6877f209f3172b1e5a8000a9917669e7",
     "apps/web/src/api/notifications.ts": "60feffa92af32fe593d32ab7454b25573ada46f68d3cdc483b15b4ce25e81bcf",

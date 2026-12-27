@@ -2,6 +2,7 @@
 """Portable Laifaxin Web API client. Python 3.10+, standard library only."""
 import argparse
 import base64
+import datetime
 import email.utils
 import getpass
 import gzip
@@ -588,7 +589,9 @@ class Client:
             if type(current) is not int or not 1 <= current <= 10000:
                 raise SkillError(f"{endpoint} 的 current 需要是 1–10000 的整数。")
         if "pageSize" in body:
-            maximum = 10 if endpoint == "/refine/company-list" else 100
+            maximum = (10 if endpoint == "/refine/company-list"
+                       else 50 if endpoint == "/mails-v2/stats/team-access-logs"
+                       else 100)
             size = body["pageSize"]
             if type(size) is not int or not 1 <= size <= maximum:
                 raise SkillError(f"{endpoint} 的 pageSize 需要是 1–{maximum} 的整数。")
@@ -793,6 +796,138 @@ def validate_sensitive_body(endpoint, body):
             now = time.time() * 1000
             if isinstance(start, bool) or not isinstance(start, (int, float)) or not now + 1000 < start <= now + 90 * 86400000:
                 raise SkillError("定时发送需要未来 90 天内的毫秒时间戳 timeStart。")
+    if endpoint.startswith("/mails-v2/") and "current" in body:
+        raise SkillError(f"{endpoint} 使用 page（从 1 开始，/mails-v2/list 亦支持 cursor）分页，不得传旧版 current（否则会被服务端忽略并始终返回第 1 页）。")
+    if endpoint == "/mails-v2/send":
+        validate_mail_v2_send(body)
+    if endpoint == "/mails-v2/action":
+        validate_mail_v2_action(body)
+    if endpoint == "/mails-v2/batch-job":
+        validate_mail_v2_batch_job(body)
+
+
+MAIL_V2_SEND_SOURCES = frozenset({"web_compose", "ai_api", "openapi_mcp", "ai_own", "campaign", "sequence"})
+MAIL_V2_ACTIONS = frozenset({
+    "mark_seen", "mark_unseen", "move", "move_to_trash", "delete_local",
+    "tags", "set_tags", "add_tags", "remove_tags",
+})
+MAIL_V2_BATCH_ACTIONS = frozenset({
+    "mark_seen", "mark_unseen", "move", "move_to_trash", "delete_local",
+    "set_tags", "add_tags", "remove_tags",
+})
+MAIL_V2_SEND_JOB_ACTIVE = frozenset({"queued", "dispatching", "sending"})
+MAIL_V2_SEND_JOB_TERMINAL = frozenset({"sent", "failed", "uncertain", "cancelled"})
+
+
+def _non_empty_recipient_field(value):
+    if isinstance(value, str):
+        return bool(value.strip())
+    if isinstance(value, list):
+        return any(isinstance(x, str) and x.strip() for x in value)
+    return False
+
+
+def _parse_mail_v2_scheduled_at_ms(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        if value <= 0 or value > 10**15:
+            return None
+        return float(value)
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw or len(raw) > 64:
+            return None
+        iso = raw[:-1] + "+00:00" if raw.endswith(("Z", "z")) else raw
+        try:
+            dt = datetime.datetime.fromisoformat(iso)
+        except ValueError:
+            return None
+        return dt.timestamp() * 1000.0
+    return None
+
+
+def validate_mail_v2_send(body):
+    maid = body.get("maid")
+    if not isinstance(maid, str) or not maid.strip():
+        raise SkillError("/mails-v2/send 需要非空字符串 maid（系统邮箱传 'system'，自有邮箱取 /mails-v2/accounts）。")
+    to = body.get("to")
+    if isinstance(to, str):
+        if not to.strip():
+            raise SkillError("/mails-v2/send 的 to 不能为空。")
+    elif isinstance(to, list):
+        if not to or any(not isinstance(x, str) or not x.strip() for x in to):
+            raise SkillError("/mails-v2/send 的 to 数组必须为非空邮箱字符串列表。")
+    else:
+        raise SkillError("/mails-v2/send 的 to 必须为非空字符串或非空字符串数组。")
+    if not isinstance(body.get("subject"), str) or not isinstance(body.get("html"), str):
+        raise SkillError("/mails-v2/send 需要字符串类型 subject 与 html。")
+    html = body["html"]
+    if "data:image/" in html or "blob:" in html:
+        raise SkillError("正文图片需要先上传成功，并替换为服务端返回的 URL。")
+    overrides = body.get("separateOverrides")
+    if isinstance(overrides, dict):
+        for entry in overrides.values():
+            if isinstance(entry, dict) and isinstance(entry.get("html"), str):
+                if "data:image/" in entry["html"] or "blob:" in entry["html"]:
+                    raise SkillError("separateOverrides 正文图片需要先上传成功，并替换为服务端返回的 URL。")
+    has_html = bool(re.sub(r"<[^>]*>|&nbsp;", "", html).strip() or re.search(r"<img\b", html, re.I))
+    has_text = isinstance(body.get("text"), str) and bool(body["text"].strip())
+    if not has_html and not has_text and not (isinstance(overrides, dict) and overrides):
+        raise SkillError("邮件正文不能为空。")
+    if "senderName" in body:
+        sender_name = body["senderName"]
+        if not isinstance(sender_name, str) or re.search(r"[\r\n\0]", sender_name) or len(sender_name.strip()) > 128:
+            raise SkillError("/mails-v2/send 的 senderName 需为不超过 128 字符的单行字符串，不能包含换行或空字符。")
+    if "replyTo" in body:
+        reply_to = body["replyTo"]
+        if (not isinstance(reply_to, str) or re.search(r"[\r\n\0]", reply_to)
+                or (reply_to.strip() and not valid_single_mail_address(reply_to))):
+            raise SkillError("/mails-v2/send 的 replyTo 格式错误：需为单个回信邮箱（支持纯邮箱、<邮箱> 或「显示名 <邮箱>」），trim 后不超过 320 字符且不含换行或空字符。")
+    if "sendSource" in body and body["sendSource"] not in MAIL_V2_SEND_SOURCES:
+        raise SkillError(f"/mails-v2/send 的 sendSource 仅支持 {', '.join(sorted(MAIL_V2_SEND_SOURCES))}（AI 调用推荐 'ai_api'）。")
+    if body.get("separate") is True:
+        if _non_empty_recipient_field(body.get("cc")) or _non_empty_recipient_field(body.get("bcc")):
+            raise SkillError("/mails-v2/send 分别发送（separate=true）与抄送 cc、密送 bcc 互斥，请先清空 cc 与 bcc。")
+        if isinstance(to, list) and len(to) > 50:
+            raise SkillError("/mails-v2/send 分别发送单次最多支持 50 位收件人，大批量发信请使用邮件营销任务。")
+    if maid.strip() == "system" and isinstance(body.get("attachments"), list) and len(body["attachments"]) > 0:
+        raise SkillError("系统邮箱在 /mails-v2/send 下暂不支持发送附件，请切换已绑定的自有邮箱发送。")
+    if "scheduledAt" in body and body["scheduledAt"] != "":
+        sched_ms = _parse_mail_v2_scheduled_at_ms(body["scheduledAt"])
+        now_ms = time.time() * 1000.0
+        if sched_ms is None or not math.isfinite(sched_ms) or sched_ms - now_ms < 60_000 or sched_ms - now_ms > 30 * 86_400_000:
+            raise SkillError("/mails-v2/send 的 scheduledAt 需为未来 1 分钟至 30 天内的 ISO 8601 字符串或正整数毫秒时间戳。")
+
+
+def validate_mail_v2_action(body):
+    legacy_keys = [k for k in ("ids", "selectOption", "selectAll", "selectTotal") if k in body]
+    if legacy_keys:
+        raise SkillError(
+            f"/mails-v2/action 使用 mailIds 数组（1–500 封），不得传入旧版 MailScope 字段 {', '.join(legacy_keys)}；"
+            "按筛选条件大批量操作请使用 /mails-v2/batch-job。"
+        )
+    mail_ids = body.get("mailIds")
+    if not isinstance(mail_ids, list) or not 1 <= len(mail_ids) <= 500 or any(not isinstance(x, str) or not x.strip() for x in mail_ids):
+        raise SkillError("/mails-v2/action 必须传入 1–500 项非空字符串列表 mailIds。")
+    action = body.get("action")
+    if action not in MAIL_V2_ACTIONS:
+        raise SkillError(f"/mails-v2/action 的 action 无效，支持：{', '.join(sorted(MAIL_V2_ACTIONS))}。")
+    if action == "move" and (not isinstance(body.get("targetFolderId"), str) or not body["targetFolderId"].strip()):
+        raise SkillError("/mails-v2/action 在 action='move' 时必须指定非空 targetFolderId。")
+
+
+def validate_mail_v2_batch_job(body):
+    legacy_keys = [k for k in ("ids", "selectOption", "selectAll", "selectTotal") if k in body]
+    if legacy_keys:
+        raise SkillError(
+            f"/mails-v2/batch-job 按筛选字段（maid/folderId/boxName/tag/status/hasAttach）生效，不得传入旧版字段 {', '.join(legacy_keys)}。"
+        )
+    action = body.get("action")
+    if action not in MAIL_V2_BATCH_ACTIONS:
+        raise SkillError(f"/mails-v2/batch-job 的 action 无效，支持：{', '.join(sorted(MAIL_V2_BATCH_ACTIONS))}。")
+    if action == "move" and (not isinstance(body.get("targetFolderId"), str) or not body["targetFolderId"].strip()):
+        raise SkillError("/mails-v2/batch-job 在 action='move' 时必须指定非空 targetFolderId。")
 
 
 def read_json(filename):
@@ -1103,6 +1238,25 @@ def wait_send(client, send_id, wait, interval):
         time.sleep(min(interval, max(0, deadline - time.monotonic())))
 
 
+def wait_send_job(client, job_id, wait, interval):
+    deadline = time.monotonic() + wait
+    while True:
+        response = client.request("/mails-v2/send-job-status", {"jobId": job_id})
+        data = response.get("data")
+        status = data.get("status") if isinstance(data, dict) else None
+        if status not in MAIL_V2_SEND_JOB_ACTIVE and status not in MAIL_V2_SEND_JOB_TERMINAL:
+            raise SkillError("新邮件发信任务状态缺失或不完整，不能确认发送结果；保留 jobId，勿重新发送。",
+                             details={"jobId": job_id, "response": response}, uncertain=True)
+        if status in MAIL_V2_SEND_JOB_TERMINAL:
+            out = {"success": status == "sent", "jobId": job_id, "state": status, "data": data}
+            if status == "uncertain":
+                out["outcome_unknown"] = True
+            return out
+        if time.monotonic() >= deadline:
+            return {"success": True, "jobId": job_id, "state": "pending", "data": data}
+        time.sleep(min(interval, max(0, deadline - time.monotonic())))
+
+
 def upload_file(client, filename, kind):
     file = Path(filename)
     size = file.stat().st_size
@@ -1232,6 +1386,8 @@ def run(args):
         return redact(client.request(args.endpoint, body, args.method), secrets_in(body))
     if args.command == "send-status":
         return wait_send(client, args.send_id, args.wait, args.interval)
+    if args.command == "send-job-status":
+        return wait_send_job(client, args.job_id, args.wait, args.interval)
     if args.command == "upload":
         return upload_file(client, args.file, args.kind)
     raise SkillError("未知命令")
@@ -1277,6 +1433,10 @@ def parser():
     poll.add_argument("send_id")
     poll.add_argument("--wait", type=positive_timeout, default=30)
     poll.add_argument("--interval", type=positive_timeout, default=2)
+    poll_v2 = sub.add_parser("send-job-status")
+    poll_v2.add_argument("job_id")
+    poll_v2.add_argument("--wait", type=positive_timeout, default=30)
+    poll_v2.add_argument("--interval", type=positive_timeout, default=2)
     upload = sub.add_parser("upload")
     upload.add_argument("file")
     upload.add_argument("--kind", choices=["store", "att", "img", "avatar", "id"], required=True)

@@ -11,7 +11,8 @@
 | 联系人、公司、视图、批量操作、回收站 | contacts、views、recycle | packages/api-client/src/crm.ts、crm-contact.ts、crm-company.ts、crm-recycle.ts；packages/core/src/crm.ts |
 | 跟进记录、待办任务、客户动态 | record、contact-history | packages/api-client/src/follow.ts、tasks.ts；apps/web/src/api/contact-history.ts |
 | 客户导入和导出 | import、export | apps/web/src/api/crm-import.ts、crm-export.ts |
-| 收件箱、邮件详情、草稿、回复、转发、发送、定时、追踪、翻译 | mails、mail | apps/web/src/api/mail.ts；packages/core/src/mail.ts、mail-address.ts、mail-reply.ts |
+| 新邮件系统（优先）：收发邮件、全文/附件搜索、详情、草稿、定时/分别发送、发信队列、追踪时间线、新附件库、外贸/全渠道统计 | mails-v2 | apps/web/src/api/mail-v2.ts |
+| 旧版邮件收发兼容（仅当 V2 未覆盖或站点未放行 V2 时回退）、翻译、邮件地址拉黑 | mails、mail | apps/web/src/api/mail.ts；packages/core/src/mail.ts、mail-address.ts、mail-reply.ts |
 | 邮件群发、跟进计划、营销追踪和报告 | marketing、sequences、tasks/mass | apps/web/src/api/marketing.ts |
 | 标签、字段、模板、短语、签名、附件库、产品档案、黑名单 | tags、fields、content、attachment、products、blacklist | apps/web/src/api/tags.ts、content.ts、attachment-library.ts、products.ts、blacklist.ts；packages/api-client/src/fields.ts |
 | 邮箱账号、系统发信账号、发送时段 | sending、mailbox、schedule | apps/web/src/api/sending.ts |
@@ -39,7 +40,63 @@
 
 ## 邮件与营销
 
-### 单封发送/定时
+### 新邮件系统（`/mails-v2/*`，AI 优先使用）
+
+来发信已上线新邮件系统（`/mails-v2/*`，共 45 个接口，完整契约见 `apps/web/src/api/mail-v2.ts`，参数全表见 `api-params.md` 第三十八章）。**AI 处理日常邮件收发、搜索、草稿、批量操作、发信队列追踪及外贸邮件统计时，应优先使用 `/mails-v2/*`**；发件人别名维护（`/mailbox/sender-*`）、邮件模板/短语/签名、群发任务（`/tasks/mass/*`）和智能跟进（`/sequences/*`）仍走对应模块；若目标站点对应用授权尚未放行 `/mails-v2/*`（返回 HTTP 403/404），再回退至下方旧版 `/mails/*` 并向用户说明。
+
+1. **查邮箱账号、目录树与未读数**：
+   - `POST /mails-v2/accounts`（`{}`，企业管理角色可带 `owners`、`includeDisabled`）返回当前可访问的全部邮箱与目录树（系统邮箱 `maid: "system"`，已绑定自有邮箱为真实 `maid`，含 `folders[]` 里的 `folderId`/`boxName`/`parent`/`totalCount`/`unseenCount`）。
+   - 存储用量走 `POST /mails-v2/storage`（`{}`）；分类标签维度未读数走 `POST /mails-v2/tag-unread-counts`（`{}`）；触发单个自有邮箱立即增量同步走 `POST /mails-v2/account-sync`（`{"maid": "..."}`）。
+   - 自动推荐 IMAP/SMTP 配置走 `/mails-v2/server-config`（`{"email": "..."}`）；连通性探测 `/mails-v2/account-probe` 及绑定/修改/停用 `/mails-v2/account-add|account-save|account-delete` 涉及邮箱密码或授权码，仅在用户明确授权并按安全规则提供凭据时操作，不向聊天回显密码。
+2. **列表、全文/附件搜索与邮件详情**：
+   - `POST /mails-v2/list`：支持跨邮箱聚合（省略 `maid`）或单箱查询（`maid: "system"` 或真实 `maid`），可按 `folderId`、`boxName`、`parent`、`direction`（`"in"|"out"|"draft"`）、`status`（`0` 未读 / `1` 已读 / `2` 已回复）、`hasAttach`、`tag`、`domain`、`toDomain`、`allAddr`、`fromAddr`、`toAddr`、`countryCode`（ISO 二字码）、`attachExt`、`minSizeBytes`/`maxSizeBytes`、`dateFrom`/`dateTo`（毫秒）筛选；全文检索支持 `keyword` + `searchScope`（`"all"|"mail"|"subject"|"body"|"attach_all"|"attach_name"|"attach"`）+ `matchMode`（`"exact"` 默认精准 / `"fuzzy"` 模糊）；分页传 `page`/`pageSize`（1–100）或游标 `cursor`（上页 `nextCursor`，深度翻页 O(1)）。
+   - 搜索分面聚合（发件人/目录/时间桶/附件/已读数）走 `POST /mails-v2/search-facets`（复用 `list` 同套筛选键）。
+   - `POST /mails-v2/detail`：传 `{"mailId": "...", "markSeen": false, "bodyMode": "inline"}`。**注意：`markSeen` 默认 `true` 会把未读邮件标为已读**，仅浏览摘要或核对状态时不改已读态请显式传 `markSeen: false`；AI 端推荐传 `bodyMode: "inline"` 直接读取服务端安全净化后的 `html`/`text`（若用 `presign` 且返回 `bodyUrl`，需在不携带来发信认证头的前提下直接 GET 该短期 OSS JSON 链接）。下载邮件附件先调 `POST /mails-v2/attachment-presign`（`{"mailId": "...", "attId": "..."}`）获取 10 分钟临时下载链接。
+3. **单封 / 分别 / 定时发信（`POST /mails-v2/send`）**：
+
+   最小请求体（无需先建模板或任务，支持立即或定时入队）：
+
+   ```json
+   {
+     "maid": "system",
+     "to": ["zhangsan@example.com"],
+     "subject": "主题",
+     "html": "<p>正文 HTML</p>",
+     "sendSource": "ai_api",
+     "clientRequestId": "lfx-20261227-001"
+   }
+   ```
+
+   - **核心字段与与旧版差异**：
+     - `maid`：取自 `/mails-v2/accounts`（系统邮箱为 `"system"`，自有邮箱为真实 `maid`）。系统邮箱可选传 `sender` 指定发信人别名（来源于 `/mailbox/sender-list`）；
+     - `to` / `cc` / `bcc`：支持字符串数组（推荐，如 `["a@example.com"]`）或逗号分隔字符串，不必再强制 `<邮箱>` 包裹；
+     - **`sendSource` 与 `clientRequestId`**：推荐 AI 显式传 `sendSource: "ai_api"`（便于全渠道统计准确归类 AI 发信）并附带唯一 `clientRequestId`（≤128 字符，防止弱网重试造成重复发信）；
+     - `senderName`（可选，单行字符串，trim 后 ≤128 字符）与 `replyTo`（可选，单个回信地址，≤320 字符）；
+     - **追踪**：默认开启打开追踪，可用 `track: true|false` 或细粒度 `trackOptions: {"open": true, "click": false}` 控制；
+     - **分别发送**：`separate: true`（一人一封独立入队与追踪，单次上限 50 人，**与 `cc`/`bcc` 互斥**），可配合 `separateOverrides`（以小写收件人邮箱为 key 覆盖 `subject`/`html`/`text`）；
+     - **定时发送**：传 `scheduledAt`（ISO 8601 字符串或正整数毫秒时间戳，**须晚于当前至少 1 分钟、最多提前 30 天**，不传则立即入队）和可选 `scheduledTimezone`（如 `"America/New_York"`）；
+     - **回复/转发与优先级**：支持 `inReplyTo`（原邮件 `messageId`）、`references`（`Message-ID` 数组）、`urgent: true`、`requestReadReceipt: true`、`appendSent: true`、`draftId`（提交成功后自动删除对应 V2 草稿）；
+     - **系统邮箱边界（重要）**：`maid: "system"` 在 `/mails-v2/send` 下**暂不支持附件**（`SYSTEM_MAILBOX_ATTACHMENT_UNSUPPORTED`，带附件需切换已绑定的自有邮箱）且继续禁发中国地区邮箱（`DOMESTIC_RECIPIENT_BLOCKED`）；系统邮箱提交时仅预检点数余额与企业成员配额，发送前原子扣点，取消定时或永久失败不扣点。
+   - **新邮件附件库（自有邮箱发附件优先用）**：
+     - 查库：`POST /mails-v2/attachments`（`{keyword?, category?, page, pageSize}`）；上传：`POST /mails-v2/attachments/upload`（`{filename, contentType?, contentBase64, source?: "upload"|"compose", maid?}`，单文件 ≤15MB，自动 SHA256 去重），拿到 `userAttId` 后在 `/mails-v2/send` 的 `attachments` 中传 `[{"userAttId": "..."}]`；转发/回复带原邮件附件可传 `{"sourceMailId": "...", "sourceAttId": "..."}`；预览下载/改名/删除走 `/mails-v2/attachments/presign|rename|delete`。
+   - **发信队列状态、取消与重试**：
+     - `/mails-v2/send` 为异步入队，单封返回 `jobId`（分别发送返回 `batchId` 与 `jobs[]`）。取得 `jobId` 后运行 `python3 "$LFX" send-job-status JOB_ID --wait 30`（或调用 `POST /mails-v2/send-job-status`）轮询，直至进入终态：`sent`（已发出）、`failed`（失败，查看 `errorCode`/`errorMessage`）、`uncertain`（投递状态待确认）、`cancelled`（已取消）。
+     - 查队列列表走 `POST /mails-v2/send-jobs`（支持按 `maid`/`status`/`statuses` 筛选）；取消排队或未到点定时任务走 `POST /mails-v2/send-job-cancel`（`{"jobId": "..."}`）；重试失败任务走 `POST /mails-v2/send-job-retry`（`{"jobId": "..."}`）。**严禁对 `uncertain` 状态擅自传 `confirmUncertain: true` 重试**——必须先由用户确认是否重复投递后再执行。
+4. **草稿箱与写信辅助**：
+   - 草稿列表/保存/详情/删除：`POST /mails-v2/drafts`、`POST /mails-v2/draft-save`（新建省略 `draftId`、更新传 `draftId`，字段为 `maid`/`mode`/`sourceMailId`/`toAddrs`/`ccAddrs`/`bccAddrs`/`subject`/`html`/`attachments`/`inReplyTo`/`referencesIds`/`scheduledAt`/`scheduledTimezone`）、`POST /mails-v2/draft-get`、`POST /mails-v2/draft-delete`。
+   - 收件人双源联想（CRM + 邮件往来）：`POST /mails-v2/recipient-suggest`（`{"keyword": "...", "limit": 12}`）；批量解析收件人 CRM 资料：`POST /mails-v2/contacts-resolve`（`{"emails": [...]}`，最多 50 个）。
+5. **批量动作、大批量异步任务与分类反馈**：
+   - 小批量（1–500 封）：`POST /mails-v2/action`（`{"mailIds": [...], "action": "mark_seen"|"mark_unseen"|"move"|"move_to_trash"|"delete_local"|"tags"|"set_tags"|"add_tags"|"remove_tags", "targetFolderId?": "...", "tags?": [...]}`；`action: "move"` 必传 `targetFolderId`，不得传旧版 `MailScope` 键）。
+   - 按筛选条件大批量异步任务：`POST /mails-v2/batch-job`（按 `maid`/`folderId`/`boxName`/`parent`/`tag`/`status`/`hasAttach` 筛，返回 `async: false` 表示小批量同步完成，`async: true` 则轮询 `POST /mails-v2/batch-job-status` 并可经 `POST /mails-v2/batch-job-cancel` 取消）。
+   - 智能分类纠错：`POST /mails-v2/sorting-report`（`{"mailId": "..."}`）。
+6. **单封追踪与外贸/全渠道统计**：
+   - 单封打开/点击/下载/回复计数与事件时间线：`POST /mails-v2/tracking`（`{"mailId": "...", "limit": 50}`）。
+   - 核心外贸邮件统计（收发/SLA/客户生命周期/地理/账号健康度）：`POST /mails-v2/stats`（`range: "today"|"7d"|"30d"|"90d"|"1y"`，可选 `maid`/`owners`/`refresh`）；按国家下钻域名：`POST /mails-v2/stats/geo/country`（必传 `countryCode`）。
+   - 全渠道统计（人工 / AI / 群发 / 智能跟进对比，支持 `sendVia: "all"|"own_mailbox"|"platform_relay"` 与 `filterMpp: true` 过滤代理打开）：`POST /mails-v2/stats/omnichannel`；群发营销统计与 A/B 主题变体：`POST /mails-v2/stats/campaigns`、`POST /mails-v2/stats/campaigns/detail`（必传 `gtid`）；智能跟进序列分步转化漏斗：`POST /mails-v2/stats/sequences`；团队查阅/下载审计日志：`POST /mails-v2/stats/team-access-logs`（`pageSize` 上限 50）；定时统计周报配置与测试发送：`POST /mails-v2/stats/digest-get`、`POST /mails-v2/stats/digest-save`、`POST /mails-v2/stats/digest-test`。
+
+### 单封发送/定时（旧版 `/mails/*` 兼容）
+
+> 优先使用上方 **新邮件系统（`/mails-v2/*`）**；仅当需要系统邮箱直发旧版附件、或目标站点应用授权尚未放行 `/mails-v2/*` 时使用本节旧版流程。
 
 1. 真实的 `maid/sender` 需从邮箱账号、系统发信账号和可用发件人接口查询获得。发件邮箱地址不能直接充当 `maid`；系统通道可能消耗通用点数。
 2. 邮件正文来源包括草拟与读取既有邮件，发信前的核对项包括完整正文、收件人/抄送/密送、主题、附件和发送时间。仅需列表摘要的场景不调用 `mail-open`（该接口会把未读邮件标为已读）。
