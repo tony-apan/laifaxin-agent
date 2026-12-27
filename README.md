@@ -62,7 +62,7 @@ npx skills add tony-apan/laifaxin-agent -g -y
 **版本与更新**
 
 - 更新方式：重新运行 `npx skills add tony-apan/laifaxin-agent -g -y` 即可按仓库默认分支当前内容覆盖更新。
-- 部署管线：推送到 main 后，EdgeOne Pages 自动部署接入站为正式面；GitHub Actions 同步部署 Cloudflare Pages 作回滚热备。
+- 部署管线：推送到 main 后，EdgeOne Pages 自动部署接入站（`agent.laifa.xin`）为正式面。
 
 安装文档全文：https://agent.laifa.xin/doc/skill-setup.md （仓库内副本在 `site/doc/skill-setup.md`）。
 
