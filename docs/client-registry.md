@@ -9,9 +9,9 @@
 ```
 repo: tony-apan/laifaxin-agent
 file: laifaxin/scripts/laifaxin.py
-version: v6.1.55
-sha256: 12fc6d4c85c4a26a00573e6d23e73bdb8126ba894f4d6e84d872055629ff40d4
-bytes: 64877
+version: v6.1.56
+sha256: 91043ded5c7a8b364da985e10d1afd98b0a2c23a46fb4057e5d0a8799f6e5e59
+bytes: 74141
 ```
 
 边界：本登记记录指定发布版本中该单文件的官方仓库路径、SHA-256 和字节数。该记录本身不证明本机安装了该版本。核对本机文件时，应将其与该发布版本对应的仓库提交中的文件比较，或将本机文件的实算 SHA-256 和字节数与该版本登记值核对，并另行确认登记记录及仓库来源。
