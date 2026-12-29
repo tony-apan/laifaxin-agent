@@ -2,19 +2,20 @@
   "schema_version": "repo-governance-receipt-v1",
   "repo": "tony-apan/laifaxin-agent",
   "project_slug": "laifaxin-agent",
-  "updated_at": "2026-12-29T09:28:00Z",
+  "updated_at": "2026-12-29T13:28:00Z",
+  "checked_commit_sha": "fc10ba38bad7e56db4e2b0f4533d67fdac43836e",
   "pitfalls_path": "docs/pitfalls.json",
   "pitfalls_count": 3,
   "pitfall_check": {
     "status": "PASS",
-    "checked_at": "2026-12-29T09:28:00Z",
-    "evidence": "docs/pitfalls.json distilled from docs/release-sop.md; verified zero regression on existing release scripts"
+    "checked_at": "2026-12-29T13:28:00Z",
+    "evidence": "python3 -B tools/test-guardrails.py (15/15 PASS) + python3 -B tools/verify-package.py (OK) + pr_governance_check --check-repo-files PASS on fc10ba38"
   },
   "release_acceptance": {
-    "status": "N/A",
+    "status": "UNKNOWN",
     "latest_version": "",
     "ni_share_path": "",
-    "note": "No new skill release cut in this governance onboarding PR; next release will publish to ni-share/laifaxin-agent/ev/"
+    "note": "No new skill release cut yet; next release will publish redacted acceptance report to ni-share/laifaxin-agent/ev/"
   },
   "pending_decisions": [],
   "open_todos": []
