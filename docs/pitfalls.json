@@ -1,0 +1,28 @@
+{
+  "schema_version": "repo-pitfalls-v1",
+  "repo": "tony-apan/laifaxin-agent",
+  "updated_at": "2026-12-29T09:28:00Z",
+  "pitfalls": [
+    {
+      "id": "SKILL-PIT-01",
+      "severity": "P0",
+      "title": "Client registry SHA-256 and byte count must match the exact release tag commit across all 3 surfaces",
+      "rule": "Run tools/update-client-registry.py before commit and reconcile docs/client-registry.md, site/client-registry.html, and live site against laifaxin/scripts/laifaxin.py.",
+      "guard": "tools/verify-release.sh"
+    },
+    {
+      "id": "SKILL-PIT-02",
+      "severity": "P0",
+      "title": "Every release requires individual notification receipt logged in docs/release-notifications.md",
+      "rule": "Never batch release notifications or reuse a submission UUID across versions; unlogged notification fails verify-release.sh step 5.",
+      "guard": "tools/verify-release.sh"
+    },
+    {
+      "id": "SKILL-PIT-03",
+      "severity": "P0",
+      "title": "Official install commands must be executed verbatim in a clean HOME/XDG sandbox before publishing",
+      "rule": "Verify exit code 0, landed files, and byte-level match with default branch before writing install snippets into docs/site.",
+      "guard": "docs/release-sop.md + tools/verify-release.sh"
+    }
+  ]
+}
